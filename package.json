@@ -67,5 +67,8 @@
   "homepage": "https://github.com/MartinFerret/typescript-perf#readme",
   "bugs": "https://github.com/MartinFerret/typescript-perf/issues",
   "license": "MIT",
-  "author": "Martin Ferret"
+  "author": "Martin Ferret",
+  "publishConfig": {
+    "access": "public"
+  }
 }
