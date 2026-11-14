@@ -1,0 +1,1178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MartinFerret/typescript-perf/blob/main/schema/typescript-perf-v1.schema.json",
+  "title": "typescript-perf report (typescript-perf/v1)",
+  "description": "Output of every typescript-perf command with --json. Additive changes keep the version; breaking changes bump it to typescript-perf/v2.",
+  "type": "object",
+  "required": [
+    "schema",
+    "tool",
+    "command",
+    "environment"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "typescript-perf/v1"
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "typescript-perf"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "command": {
+      "enum": [
+        "analyze",
+        "why",
+        "compare",
+        "budget",
+        "ts7"
+      ]
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "measurement": {
+      "$ref": "#/$defs/measurement"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "why": {
+      "$ref": "#/$defs/why"
+    },
+    "comparison": {
+      "$ref": "#/$defs/comparison"
+    },
+    "budget": {
+      "$ref": "#/$defs/budget"
+    },
+    "ts7": {
+      "$ref": "#/$defs/ts7"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      },
+      "description": "Every check that ran on analyze, including those that passed."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "analyze"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "measurement"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "why"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "why"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "compare"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "comparison"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "ts7"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "ts7"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "stat": {
+      "type": "object",
+      "required": [
+        "median",
+        "min",
+        "max",
+        "values"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "median": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "compiler": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "major",
+        "bin",
+        "native",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "typescript"
+        },
+        "version": {
+          "type": "string"
+        },
+        "major": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bin": {
+          "type": "string"
+        },
+        "native": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "typescript",
+            "@typescript/native-preview",
+            "explicit"
+          ]
+        }
+      }
+    },
+    "projectMetrics": {
+      "type": "object",
+      "required": [
+        "project",
+        "checkTimeMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "checkTimeMs": {
+          "$ref": "#/$defs/stat"
+        },
+        "totalTimeMs": {
+          "$ref": "#/$defs/stat"
+        },
+        "memoryMB": {
+          "$ref": "#/$defs/stat"
+        },
+        "files": {
+          "$ref": "#/$defs/stat"
+        },
+        "lines": {
+          "type": "number"
+        },
+        "types": {
+          "$ref": "#/$defs/stat"
+        },
+        "instantiations": {
+          "$ref": "#/$defs/stat"
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "required": [
+        "compiler",
+        "project",
+        "cwd",
+        "mode",
+        "runs",
+        "warmup",
+        "flags",
+        "total",
+        "stability",
+        "diagnostics",
+        "warnings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "compiler": {
+          "$ref": "#/$defs/compiler"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "project",
+            "build"
+          ]
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "warmup": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "total": {
+          "$ref": "#/$defs/projectMetrics"
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/projectMetrics"
+          }
+        },
+        "stability": {
+          "type": "object",
+          "required": [
+            "counters",
+            "counterSpreadPct",
+            "checkTimeSpreadPct"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "counters": {
+              "enum": [
+                "identical",
+                "varies"
+              ]
+            },
+            "counterSpreadPct": {
+              "type": "number"
+            },
+            "checkTimeSpreadPct": {
+              "type": "number"
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reasons these numbers may not mean what they seem (e.g. the compiler stopped on tsconfig errors)."
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "status",
+        "detail"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "verified",
+            "suggested",
+            "rejected"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "before": {
+          "type": "object",
+          "required": [
+            "checkTimeMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "checkTimeMs": {
+              "$ref": "#/$defs/stat"
+            }
+          }
+        },
+        "after": {
+          "type": "object",
+          "required": [
+            "checkTimeMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "checkTimeMs": {
+              "$ref": "#/$defs/stat"
+            }
+          }
+        },
+        "diagnosticsIdentical": {
+          "type": "boolean"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "severity",
+        "title",
+        "evidence",
+        "why",
+        "fix",
+        "verification",
+        "docs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "skip-lib-check",
+            "implicit-types",
+            "stray-files",
+            "barrel-imports",
+            "duplicate-packages",
+            "explicit-return-types",
+            "checkers"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "where": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/location"
+          }
+        },
+        "patch": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": false,
+          "properties": {
+            "compilerOptions": {
+              "type": "object"
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "command": {
+              "type": "string"
+            }
+          }
+        },
+        "verification": {
+          "$ref": "#/$defs/verification"
+        },
+        "docs": {
+          "type": "string",
+          "format": "uri"
+        },
+        "lab": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "properties": {
+                  "status": {
+                    "const": "verified"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verification": {
+                "required": [
+                  "diagnosticsIdentical",
+                  "before",
+                  "after"
+                ],
+                "properties": {
+                  "diagnosticsIdentical": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "duplicate": {
+      "type": "object",
+      "required": [
+        "name",
+        "instances",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "files"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "files": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "checkMs": {
+          "type": "number"
+        },
+        "source": {
+          "enum": [
+            "analyze-trace",
+            "explainFiles"
+          ]
+        }
+      }
+    },
+    "whyItem": {
+      "type": "object",
+      "required": [
+        "kind",
+        "what",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "expression",
+            "instantiations",
+            "duplicate-package",
+            "pattern"
+          ]
+        },
+        "pattern": {
+          "enum": [
+            "mapped-type-as-remap",
+            "recursive-conditional",
+            "barrel-reexports",
+            "template-literal-union",
+            "variance"
+          ]
+        },
+        "what": {
+          "type": "string"
+        },
+        "where": {
+          "$ref": "#/$defs/location"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "docs": {
+          "type": "string"
+        }
+      }
+    },
+    "why": {
+      "type": "object",
+      "required": [
+        "compiler",
+        "project",
+        "traceDir",
+        "checkers",
+        "totalCheckMs",
+        "topFiles",
+        "topExpressions",
+        "instantiationHotSpots",
+        "duplicates",
+        "patterns",
+        "items",
+        "perfetto"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "compiler": {
+          "$ref": "#/$defs/compiler"
+        },
+        "project": {
+          "type": "string"
+        },
+        "traceDir": {
+          "type": "string"
+        },
+        "checkers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "totalCheckMs": {
+          "type": "number"
+        },
+        "topFiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "checkMs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "checkMs": {
+                "type": "number"
+              },
+              "checker": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "topExpressions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "line",
+              "column",
+              "checkMs",
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "checkMs": {
+                "type": "number"
+              },
+              "kind": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "instantiationHotSpots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "file",
+              "line",
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "perChecker": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "duplicates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/duplicate"
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/whyItem"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/whyItem"
+          }
+        },
+        "perfetto": {
+          "type": "object",
+          "required": [
+            "file",
+            "url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        },
+        "cwd": {
+          "type": "string"
+        }
+      }
+    },
+    "delta": {
+      "type": "object",
+      "required": [
+        "metric",
+        "base",
+        "head",
+        "delta",
+        "deltaPct",
+        "noise",
+        "withinNoise"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "enum": [
+            "checkTimeMs",
+            "totalTimeMs",
+            "memoryMB",
+            "types",
+            "instantiations",
+            "files"
+          ]
+        },
+        "base": {
+          "$ref": "#/$defs/stat"
+        },
+        "head": {
+          "$ref": "#/$defs/stat"
+        },
+        "delta": {
+          "type": "number"
+        },
+        "deltaPct": {
+          "type": "number"
+        },
+        "noise": {
+          "type": "object",
+          "required": [
+            "base",
+            "head"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "base": {
+              "type": "number"
+            },
+            "head": {
+              "type": "number"
+            }
+          }
+        },
+        "withinNoise": {
+          "type": "boolean"
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "required": [
+        "baseRef",
+        "baseSha",
+        "compiler",
+        "runs",
+        "deltas",
+        "base",
+        "head",
+        "failures"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "baseRef": {
+          "type": "string"
+        },
+        "baseSha": {
+          "type": "string"
+        },
+        "headSha": {
+          "type": "string"
+        },
+        "compiler": {
+          "$ref": "#/$defs/compiler"
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deltas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/delta"
+          }
+        },
+        "base": {
+          "$ref": "#/$defs/measurement"
+        },
+        "head": {
+          "$ref": "#/$defs/measurement"
+        },
+        "attribution": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "file",
+              "line",
+              "base",
+              "head",
+              "delta"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "base": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "head": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "delta": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": [
+        "configPath",
+        "passed",
+        "results",
+        "measurement"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "configPath": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "metric",
+              "max",
+              "tolerancePct",
+              "limit",
+              "actual",
+              "status",
+              "message"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "metric": {
+                "enum": [
+                  "instantiations",
+                  "types",
+                  "checkTimeMs",
+                  "memoryMB"
+                ]
+              },
+              "max": {
+                "type": "number"
+              },
+              "tolerancePct": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "actual": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "measurement": {
+          "$ref": "#/$defs/measurement"
+        }
+      }
+    },
+    "ts7": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "diagnostics",
+        "config",
+        "summary"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "object",
+          "required": [
+            "compiler",
+            "measurement"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "compiler": {
+              "$ref": "#/$defs/compiler"
+            },
+            "measurement": {
+              "$ref": "#/$defs/measurement"
+            }
+          }
+        },
+        "to": {
+          "type": "object",
+          "required": [
+            "compiler",
+            "measurement"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "compiler": {
+              "$ref": "#/$defs/compiler"
+            },
+            "measurement": {
+              "$ref": "#/$defs/measurement"
+            }
+          }
+        },
+        "singleThreaded": {
+          "$ref": "#/$defs/measurement"
+        },
+        "checkers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "checkTimeMs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "checkTimeMs": {
+                "$ref": "#/$defs/stat"
+              },
+              "totalTimeMs": {
+                "$ref": "#/$defs/stat"
+              }
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "object",
+          "required": [
+            "added",
+            "removed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "config": {
+          "type": "object",
+          "required": [
+            "deprecated",
+            "removed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "deprecated": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "node",
+        "platform",
+        "arch",
+        "cpus",
+        "cpuModel",
+        "memoryGB",
+        "ci"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        },
+        "cpus": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpuModel": {
+          "type": "string"
+        },
+        "memoryGB": {
+          "type": "number"
+        },
+        "ci": {
+          "type": "boolean"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "detail"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "skip-lib-check",
+            "implicit-types",
+            "stray-files",
+            "barrel-imports",
+            "duplicate-packages",
+            "explicit-return-types",
+            "checkers"
+          ]
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "finding",
+            "not-applicable"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

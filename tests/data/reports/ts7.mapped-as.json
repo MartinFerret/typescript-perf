@@ -1,0 +1,342 @@
+{
+  "schema": "typescript-perf/v1",
+  "tool": {
+    "name": "typescript-perf",
+    "version": "0.2.0"
+  },
+  "command": "ts7",
+  "environment": {
+    "node": "v22.23.3",
+    "platform": "Darwin 25.2.0",
+    "arch": "arm64",
+    "cpus": 12,
+    "cpuModel": "Apple M3 Pro",
+    "memoryGB": 36,
+    "ci": true
+  },
+  "ts7": {
+    "from": {
+      "compiler": {
+        "name": "typescript",
+        "version": "6.0.3",
+        "major": 6,
+        "bin": "<ROOT>/node_modules/ts6/bin/tsc",
+        "native": false,
+        "source": "explicit"
+      },
+      "measurement": {
+        "compiler": {
+          "name": "typescript",
+          "version": "6.0.3",
+          "major": 6,
+          "bin": "<ROOT>/node_modules/ts6/bin/tsc",
+          "native": false,
+          "source": "explicit"
+        },
+        "project": "tsconfig.json",
+        "cwd": "<ROOT>/tests/fixtures/mapped-as",
+        "mode": "project",
+        "runs": 2,
+        "warmup": true,
+        "flags": [],
+        "total": {
+          "project": "tsconfig.json",
+          "checkTimeMs": {
+            "median": 680,
+            "min": 670,
+            "max": 690,
+            "values": [
+              690,
+              670
+            ]
+          },
+          "totalTimeMs": {
+            "median": 825,
+            "min": 820,
+            "max": 830,
+            "values": [
+              830,
+              820
+            ]
+          },
+          "memoryMB": {
+            "median": 123.95,
+            "min": 123.9,
+            "max": 124,
+            "values": [
+              124,
+              123.9
+            ]
+          },
+          "files": {
+            "median": 67,
+            "min": 67,
+            "max": 67,
+            "values": [
+              67,
+              67
+            ]
+          },
+          "lines": 57297,
+          "types": {
+            "median": 30822,
+            "min": 30822,
+            "max": 30822,
+            "values": [
+              30822,
+              30822
+            ]
+          },
+          "instantiations": {
+            "median": 68815,
+            "min": 68815,
+            "max": 68815,
+            "values": [
+              68815,
+              68815
+            ]
+          }
+        },
+        "stability": {
+          "counters": "identical",
+          "counterSpreadPct": 0,
+          "checkTimeSpreadPct": 2.94
+        },
+        "diagnostics": [],
+        "warnings": []
+      }
+    },
+    "to": {
+      "compiler": {
+        "name": "typescript",
+        "version": "7.0.2",
+        "major": 7,
+        "bin": "<ROOT>/node_modules/ts7/bin/tsc",
+        "native": true,
+        "source": "explicit"
+      },
+      "measurement": {
+        "compiler": {
+          "name": "typescript",
+          "version": "7.0.2",
+          "major": 7,
+          "bin": "<ROOT>/node_modules/ts7/bin/tsc",
+          "native": true,
+          "source": "explicit"
+        },
+        "project": "tsconfig.json",
+        "cwd": "<ROOT>/tests/fixtures/mapped-as",
+        "mode": "project",
+        "runs": 2,
+        "warmup": true,
+        "flags": [],
+        "total": {
+          "project": "tsconfig.json",
+          "checkTimeMs": {
+            "median": 253.5,
+            "min": 252,
+            "max": 255,
+            "values": [
+              255,
+              252
+            ]
+          },
+          "totalTimeMs": {
+            "median": 272,
+            "min": 271,
+            "max": 273,
+            "values": [
+              273,
+              271
+            ]
+          },
+          "memoryMB": {
+            "median": 64.2,
+            "min": 64.2,
+            "max": 64.2,
+            "values": [
+              64.2,
+              64.2
+            ]
+          },
+          "files": {
+            "median": 67,
+            "min": 67,
+            "max": 67,
+            "values": [
+              67,
+              67
+            ]
+          },
+          "lines": 57310,
+          "types": {
+            "median": 36716,
+            "min": 36716,
+            "max": 36716,
+            "values": [
+              36716,
+              36716
+            ]
+          },
+          "instantiations": {
+            "median": 77931,
+            "min": 77931,
+            "max": 77931,
+            "values": [
+              77931,
+              77931
+            ]
+          }
+        },
+        "stability": {
+          "counters": "identical",
+          "counterSpreadPct": 0,
+          "checkTimeSpreadPct": 1.18
+        },
+        "diagnostics": [],
+        "warnings": []
+      }
+    },
+    "singleThreaded": {
+      "compiler": {
+        "name": "typescript",
+        "version": "7.0.2",
+        "major": 7,
+        "bin": "<ROOT>/node_modules/ts7/bin/tsc",
+        "native": true,
+        "source": "explicit"
+      },
+      "project": "tsconfig.json",
+      "cwd": "<ROOT>/tests/fixtures/mapped-as",
+      "mode": "project",
+      "runs": 2,
+      "warmup": true,
+      "flags": [
+        "--singleThreaded"
+      ],
+      "total": {
+        "project": "tsconfig.json",
+        "checkTimeMs": {
+          "median": 377.5,
+          "min": 375,
+          "max": 380,
+          "values": [
+            375,
+            380
+          ]
+        },
+        "totalTimeMs": {
+          "median": 400,
+          "min": 397,
+          "max": 403,
+          "values": [
+            397,
+            403
+          ]
+        },
+        "memoryMB": {
+          "median": 60.25,
+          "min": 60.2,
+          "max": 60.3,
+          "values": [
+            60.3,
+            60.2
+          ]
+        },
+        "files": {
+          "median": 67,
+          "min": 67,
+          "max": 67,
+          "values": [
+            67,
+            67
+          ]
+        },
+        "lines": 57310,
+        "types": {
+          "median": 31196,
+          "min": 31196,
+          "max": 31196,
+          "values": [
+            31196,
+            31196
+          ]
+        },
+        "instantiations": {
+          "median": 68906,
+          "min": 68906,
+          "max": 68906,
+          "values": [
+            68906,
+            68906
+          ]
+        }
+      },
+      "stability": {
+        "counters": "identical",
+        "counterSpreadPct": 0,
+        "checkTimeSpreadPct": 1.32
+      },
+      "diagnostics": [],
+      "warnings": []
+    },
+    "checkers": [
+      {
+        "value": 2,
+        "checkTimeMs": {
+          "median": 270.5,
+          "min": 266,
+          "max": 275,
+          "values": [
+            275,
+            266
+          ]
+        },
+        "totalTimeMs": {
+          "median": 290,
+          "min": 285,
+          "max": 295,
+          "values": [
+            295,
+            285
+          ]
+        }
+      },
+      {
+        "value": 8,
+        "checkTimeMs": {
+          "median": 254,
+          "min": 253,
+          "max": 255,
+          "values": [
+            255,
+            253
+          ]
+        },
+        "totalTimeMs": {
+          "median": 274,
+          "min": 273,
+          "max": 275,
+          "values": [
+            275,
+            273
+          ]
+        }
+      }
+    ],
+    "diagnostics": {
+      "added": [],
+      "removed": []
+    },
+    "config": {
+      "deprecated": [],
+      "removed": []
+    },
+    "summary": [
+      "Check time: 680 ms → 254 ms (2.7× faster with TypeScript 7.0.2, median of 2 runs).",
+      "Single-threaded: 378 ms, so 1.8× comes from the native compiler alone and the rest from parallel checking.",
+      "Compiler-reported memory: 124 MB → 64 MB. Not comparable to RSS, and measured differently by each compiler.",
+      "No new errors with TypeScript 7."
+    ]
+  }
+}

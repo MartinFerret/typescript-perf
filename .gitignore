@@ -1,0 +1,12 @@
+# Build output
+dist/
+*.tsbuildinfo
+
+# Dependencies of typescript-perf itself. The fixtures' node_modules are test data and are committed.
+/node_modules/
+!tests/fixtures/**/node_modules/
+
+# Traces and local scratch
+trace*/
+*.log
+.DS_Store

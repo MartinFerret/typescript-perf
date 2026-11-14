@@ -1,0 +1,6 @@
+{
+  "name": "dts-only-fixture",
+  "version": "0.0.0",
+  "types": "index.d.ts",
+  "private": true
+}

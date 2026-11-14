@@ -1,0 +1,17 @@
+tsconfig.json(5,15): error TS5108: Option 'target=ES5' has been removed. Please remove it from your configuration.
+tsconfig.json(7,25): error TS5108: Option 'moduleResolution=node10' has been removed. Please remove it from your configuration.
+tsconfig.json(8,5): error TS5102: Option 'baseUrl' has been removed. Please remove it from your configuration.
+  Use '"paths": {"*": ["./*"]}' instead.
+Files:              19
+Lines:           52731
+Identifiers:     45857
+Symbols:         29906
+Types:             340
+Instantiations:      0
+Memory used:    22892K
+Memory allocs:   33102
+Config time:    0.000s
+Parse time:     0.022s
+Bind time:      0.006s
+Emit time:      0.000s
+Total time:     0.028s

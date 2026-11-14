@@ -1,0 +1,14 @@
+Files:              69
+Lines:           56527
+Identifiers:     51103
+Symbols:         34424
+Types:            1648
+Instantiations:     90
+Memory used:    26484K
+Memory allocs:   48650
+Config time:    0.000s
+Parse time:     0.015s
+Bind time:      0.005s
+Check time:     0.001s
+Emit time:      0.000s
+Total time:     0.022s

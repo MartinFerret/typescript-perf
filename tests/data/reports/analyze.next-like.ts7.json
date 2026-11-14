@@ -1,0 +1,255 @@
+{
+  "schema": "typescript-perf/v1",
+  "tool": {
+    "name": "typescript-perf",
+    "version": "0.2.0"
+  },
+  "command": "analyze",
+  "environment": {
+    "node": "v22.23.3",
+    "platform": "Darwin 25.2.0",
+    "arch": "arm64",
+    "cpus": 12,
+    "cpuModel": "Apple M3 Pro",
+    "memoryGB": 36,
+    "ci": true
+  },
+  "measurement": {
+    "compiler": {
+      "name": "typescript",
+      "version": "7.0.2",
+      "major": 7,
+      "bin": "<ROOT>/node_modules/ts7/bin/tsc",
+      "native": true,
+      "source": "explicit"
+    },
+    "project": "tsconfig.json",
+    "cwd": "<ROOT>/tests/fixtures/next-like",
+    "mode": "project",
+    "runs": 2,
+    "warmup": true,
+    "flags": [],
+    "total": {
+      "project": "tsconfig.json",
+      "checkTimeMs": {
+        "median": 165,
+        "min": 164,
+        "max": 166,
+        "values": [
+          164,
+          166
+        ]
+      },
+      "totalTimeMs": {
+        "median": 184,
+        "min": 183,
+        "max": 185,
+        "values": [
+          183,
+          185
+        ]
+      },
+      "memoryMB": {
+        "median": 69.7,
+        "min": 69.7,
+        "max": 69.7,
+        "values": [
+          69.7,
+          69.7
+        ]
+      },
+      "files": {
+        "median": 78,
+        "min": 78,
+        "max": 78,
+        "values": [
+          78,
+          78
+        ]
+      },
+      "lines": 56550,
+      "types": {
+        "median": 61626,
+        "min": 61626,
+        "max": 61626,
+        "values": [
+          61626,
+          61626
+        ]
+      },
+      "instantiations": {
+        "median": 57137,
+        "min": 57137,
+        "max": 57137,
+        "values": [
+          57137,
+          57137
+        ]
+      }
+    },
+    "stability": {
+      "counters": "identical",
+      "counterSpreadPct": 0,
+      "checkTimeSpreadPct": 1.21
+    },
+    "diagnostics": [],
+    "warnings": []
+  },
+  "findings": [
+    {
+      "id": "skip-lib-check",
+      "severity": "high",
+      "title": "Declaration files are type-checked on every run",
+      "evidence": [
+        "Check time 165 ms (164 ms to 166 ms) with declaration files checked",
+        "Check time 0 ms (identical in 2 runs) with --skipLibCheck (100% less)",
+        "74 declaration files (.d.ts) in the program; 3 of them are yours (app/globals.d.ts, next-env.d.ts, .next/dev/types/routes.d.ts) and would no longer be checked either"
+      ],
+      "why": "Without skipLibCheck, the compiler re-checks every declaration file it loads, including libraries you don't own and can't fix.",
+      "fix": "Set \"skipLibCheck\": true in tsconfig.json",
+      "patch": {
+        "compilerOptions": {
+          "skipLibCheck": true
+        }
+      },
+      "verification": {
+        "status": "verified",
+        "detail": "measured 100% faster, same diagnostics byte for byte",
+        "method": "--skipLibCheck on the command line (same effect as the tsconfig option, nothing written)",
+        "before": {
+          "checkTimeMs": {
+            "median": 165,
+            "min": 164,
+            "max": 166,
+            "values": [
+              164,
+              166
+            ]
+          }
+        },
+        "after": {
+          "checkTimeMs": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "values": [
+              0,
+              0
+            ]
+          }
+        },
+        "diagnosticsIdentical": true
+      },
+      "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/skip-lib-check.md"
+    },
+    {
+      "id": "stray-files",
+      "severity": "medium",
+      "title": "8 build output files are part of the program",
+      "evidence": [
+        "Matched by \"include\" in dist: dist/chunk0.d.ts, dist/chunk1.d.ts, dist/chunk2.d.ts, …",
+        "Check time 165 ms (164 ms to 166 ms) → 105 ms (identical in 2 runs) without them"
+      ],
+      "why": "Files from build folders are generated from your sources: checking them again costs time and can report the same error twice.",
+      "fix": "Add \"dist\" to \"exclude\" in tsconfig.json",
+      "where": [
+        {
+          "file": "dist/chunk0.d.ts"
+        },
+        {
+          "file": "dist/chunk1.d.ts"
+        },
+        {
+          "file": "dist/chunk2.d.ts"
+        },
+        {
+          "file": "dist/chunk3.d.ts"
+        },
+        {
+          "file": "dist/chunk4.d.ts"
+        },
+        {
+          "file": "dist/chunk5.d.ts"
+        },
+        {
+          "file": "dist/chunk6.d.ts"
+        },
+        {
+          "file": "dist/chunk7.d.ts"
+        }
+      ],
+      "patch": {
+        "exclude": [
+          "dist"
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "detail": "measured 36.36% faster, same diagnostics byte for byte",
+        "method": "temporary tsconfig extending tsconfig.json with these folders excluded",
+        "before": {
+          "checkTimeMs": {
+            "median": 165,
+            "min": 164,
+            "max": 166,
+            "values": [
+              164,
+              166
+            ]
+          }
+        },
+        "after": {
+          "checkTimeMs": {
+            "median": 105,
+            "min": 105,
+            "max": 105,
+            "values": [
+              105,
+              105
+            ]
+          }
+        },
+        "diagnosticsIdentical": true
+      },
+      "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/stray-files.md",
+      "lab": "https://martinferret.github.io/typescript-performance-lab/experiments/001-typed-events/"
+    }
+  ],
+  "checks": [
+    {
+      "id": "skip-lib-check",
+      "status": "finding",
+      "detail": "Declaration files are type-checked on every run"
+    },
+    {
+      "id": "implicit-types",
+      "status": "not-applicable",
+      "detail": "TypeScript 7 no longer includes @types packages implicitly"
+    },
+    {
+      "id": "stray-files",
+      "status": "finding",
+      "detail": "8 build output files are part of the program"
+    },
+    {
+      "id": "barrel-imports",
+      "status": "passed",
+      "detail": "no file is loaded only through a barrel re-export"
+    },
+    {
+      "id": "duplicate-packages",
+      "status": "passed",
+      "detail": "every package is loaded once"
+    },
+    {
+      "id": "explicit-return-types",
+      "status": "not-applicable",
+      "detail": "declaration emit is off"
+    },
+    {
+      "id": "checkers",
+      "status": "passed",
+      "detail": "the default is as fast as any other --checkers value on this machine (best: --checkers 8)"
+    }
+  ]
+}

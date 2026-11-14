@@ -1,0 +1,3 @@
+export type Join24<T extends string[], S extends string> = T extends [infer H extends string, ...infer R extends string[]] ? R["length"] extends 0 ? H : `${H}${S}${Join24<R, S>}` : "";
+export type Sample24 = Join24<["a24", "b", "c", "d", "e", "f", "g", "h"], "-">;
+export declare const sample24: Sample24;

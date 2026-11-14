@@ -1,0 +1,100 @@
+7:51:45 PM - Projects in this build: 
+    * packages/core/tsconfig.json
+    * packages/app/tsconfig.json
+    * tsconfig.json
+
+7:51:45 PM - Project 'packages/core/tsconfig.json' is being forcibly rebuilt
+
+7:51:45 PM - Building project '<ROOT>/tests/fixtures/references/packages/core/tsconfig.json'...
+
+Files:                          64
+Lines of Library:            56131
+Lines of Definitions:            0
+Lines of TypeScript:             8
+Lines of JavaScript:             0
+Lines of JSON:                   0
+Lines of Other:                  0
+Identifiers:                 48099
+Symbols:                     53071
+Types:                       27945
+Instantiations:              27046
+Memory used:               116505K
+Assignability cache size:    12250
+Identity cache size:             0
+Subtype cache size:              0
+Strict subtype cache size:       4
+I/O Read time:               0.01s
+Parse time:                  0.12s
+Program time:                0.14s
+Bind time:                   0.05s
+Check time:                  0.34s
+transformTime time:          0.00s
+commentTime time:            0.00s
+I/O Write time:              0.00s
+printTime time:              0.01s
+Emit time:                   0.01s
+Total time:                  0.54s
+7:51:45 PM - Project 'packages/app/tsconfig.json' is being forcibly rebuilt
+
+7:51:45 PM - Building project '<ROOT>/tests/fixtures/references/packages/app/tsconfig.json'...
+
+Files:                          65
+Lines of Library:            56131
+Lines of Definitions:            6
+Lines of TypeScript:             4
+Lines of JavaScript:             0
+Lines of JSON:                   0
+Lines of Other:                  0
+Identifiers:                 48102
+Symbols:                     53080
+Types:                       27950
+Instantiations:              27046
+Memory used:               162065K
+Assignability cache size:    12251
+Identity cache size:             0
+Subtype cache size:              0
+Strict subtype cache size:       4
+I/O Read time:               0.00s
+Parse time:                  0.00s
+ResolveModule time:          0.00s
+Program time:                0.01s
+Bind time:                   0.00s
+Check time:                  0.30s
+transformTime time:          0.00s
+commentTime time:            0.00s
+I/O Write time:              0.00s
+printTime time:              0.00s
+Emit time:                   0.00s
+Total time:                  0.31s
+Projects in scope:                         3
+Projects built:                            2
+Aggregate Files:                         129
+Aggregate Lines of Library:           112262
+Aggregate Lines of Definitions:            6
+Aggregate Lines of TypeScript:            12
+Aggregate Lines of JavaScript:             0
+Aggregate Lines of JSON:                   0
+Aggregate Lines of Other:                  0
+Aggregate Identifiers:                 96201
+Aggregate Symbols:                    106151
+Aggregate Types:                       55895
+Aggregate Instantiations:              54092
+Aggregate Memory used:               162065K
+Aggregate Assignability cache size:    24501
+Aggregate Identity cache size:             0
+Aggregate Subtype cache size:              0
+Aggregate Strict subtype cache size:       8
+Aggregate I/O Read time:               0.01s
+Aggregate Parse time:                  0.12s
+Aggregate Program time:                0.14s
+Aggregate Bind time:                   0.05s
+Aggregate Check time:                  0.65s
+Aggregate transformTime time:          0.00s
+Aggregate commentTime time:            0.00s
+Aggregate I/O Write time:              0.00s
+Aggregate printTime time:              0.01s
+Aggregate Emit time:                   0.01s
+Aggregate ResolveModule time:          0.00s
+Config file parsing time:              0.02s
+Up-to-date check time:                 0.00s
+Build time:                            0.94s

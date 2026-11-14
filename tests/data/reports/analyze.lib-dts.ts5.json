@@ -1,0 +1,221 @@
+{
+  "schema": "typescript-perf/v1",
+  "tool": {
+    "name": "typescript-perf",
+    "version": "0.2.0"
+  },
+  "command": "analyze",
+  "environment": {
+    "node": "v22.23.3",
+    "platform": "Darwin 25.2.0",
+    "arch": "arm64",
+    "cpus": 12,
+    "cpuModel": "Apple M3 Pro",
+    "memoryGB": 36,
+    "ci": true
+  },
+  "measurement": {
+    "compiler": {
+      "name": "typescript",
+      "version": "5.9.3",
+      "major": 5,
+      "bin": "<ROOT>/node_modules/ts5/bin/tsc",
+      "native": false,
+      "source": "explicit"
+    },
+    "project": "tsconfig.json",
+    "cwd": "<ROOT>/tests/fixtures/lib-dts",
+    "mode": "project",
+    "runs": 2,
+    "warmup": true,
+    "flags": [],
+    "total": {
+      "project": "tsconfig.json",
+      "checkTimeMs": {
+        "median": 280,
+        "min": 270,
+        "max": 290,
+        "values": [
+          270,
+          290
+        ]
+      },
+      "totalTimeMs": {
+        "median": 425,
+        "min": 410,
+        "max": 440,
+        "values": [
+          410,
+          440
+        ]
+      },
+      "memoryMB": {
+        "median": 83.1,
+        "min": 82.9,
+        "max": 83.3,
+        "values": [
+          82.9,
+          83.3
+        ]
+      },
+      "files": {
+        "median": 73,
+        "min": 73,
+        "max": 73,
+        "values": [
+          73,
+          73
+        ]
+      },
+      "lines": 51517,
+      "types": {
+        "median": 19805,
+        "min": 19805,
+        "max": 19805,
+        "values": [
+          19805,
+          19805
+        ]
+      },
+      "instantiations": {
+        "median": 6419,
+        "min": 6419,
+        "max": 6419,
+        "values": [
+          6419,
+          6419
+        ]
+      }
+    },
+    "stability": {
+      "counters": "identical",
+      "counterSpreadPct": 0,
+      "checkTimeSpreadPct": 7.14
+    },
+    "diagnostics": [],
+    "warnings": []
+  },
+  "findings": [
+    {
+      "id": "skip-lib-check",
+      "severity": "high",
+      "title": "Declaration files are type-checked on every run",
+      "evidence": [
+        "Check time 280 ms (270 ms to 290 ms) with declaration files checked",
+        "Check time 25 ms (20 ms to 30 ms) with --skipLibCheck (91.07% less)",
+        "72 declaration files (.d.ts) in the program, none of them the project's own sources"
+      ],
+      "why": "Without skipLibCheck, the compiler re-checks every declaration file it loads, including libraries you don't own and can't fix.",
+      "fix": "Set \"skipLibCheck\": true in tsconfig.json",
+      "patch": {
+        "compilerOptions": {
+          "skipLibCheck": true
+        }
+      },
+      "verification": {
+        "status": "verified",
+        "detail": "measured 91.07% faster, same diagnostics byte for byte",
+        "method": "--skipLibCheck on the command line (same effect as the tsconfig option, nothing written)",
+        "before": {
+          "checkTimeMs": {
+            "median": 280,
+            "min": 270,
+            "max": 290,
+            "values": [
+              270,
+              290
+            ]
+          }
+        },
+        "after": {
+          "checkTimeMs": {
+            "median": 25,
+            "min": 20,
+            "max": 30,
+            "values": [
+              30,
+              20
+            ]
+          }
+        },
+        "diagnosticsIdentical": true
+      },
+      "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/skip-lib-check.md"
+    },
+    {
+      "id": "implicit-types",
+      "severity": "low",
+      "title": "4 @types packages are loaded without being used",
+      "evidence": [
+        "--explainFiles: \"Entry point for implicit type library\" for alpha, beta, delta, gamma"
+      ],
+      "why": "When \"types\" is not set, TypeScript 5 and earlier include every @types package in node_modules, even those the project never uses.",
+      "fix": "Set \"types\": [] in tsconfig.json",
+      "patch": {
+        "compilerOptions": {
+          "types": []
+        }
+      },
+      "verification": {
+        "status": "suggested",
+        "detail": "no @types package is used by the program, so the fix could not be tried on the command line: check that the project still compiles after the change"
+      },
+      "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/implicit-types.md"
+    },
+    {
+      "id": "duplicate-packages",
+      "severity": "low",
+      "title": "1 package is loaded more than once",
+      "evidence": [
+        "shared-shapes: 1.0.0 at node_modules/pkg-a/node_modules/shared-shapes (1 file), 2.0.0 at node_modules/pkg-b/node_modules/shared-shapes (1 file), 1 ms of check time (trace)"
+      ],
+      "why": "Each copy of a package is parsed, bound and checked separately, and their types are not interchangeable, which can also cause confusing errors.",
+      "fix": "Run `npm dedupe`, or align the versions that depend on shared-shapes",
+      "patch": {
+        "command": "npm dedupe"
+      },
+      "verification": {
+        "status": "suggested",
+        "detail": "2 files come from duplicated packages (--explainFiles); dedupe changes node_modules, so typescript-perf does not apply it"
+      },
+      "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/duplicate-packages.md"
+    }
+  ],
+  "checks": [
+    {
+      "id": "skip-lib-check",
+      "status": "finding",
+      "detail": "Declaration files are type-checked on every run"
+    },
+    {
+      "id": "implicit-types",
+      "status": "finding",
+      "detail": "4 @types packages are loaded without being used"
+    },
+    {
+      "id": "stray-files",
+      "status": "passed",
+      "detail": "no build output (outDir, dist, build...) is part of the program"
+    },
+    {
+      "id": "barrel-imports",
+      "status": "passed",
+      "detail": "no file is loaded only through a barrel re-export"
+    },
+    {
+      "id": "duplicate-packages",
+      "status": "finding",
+      "detail": "1 package is loaded more than once"
+    },
+    {
+      "id": "explicit-return-types",
+      "status": "not-applicable",
+      "detail": "declaration emit is off"
+    },
+    {
+      "id": "checkers",
+      "status": "not-applicable",
+      "detail": "Needs TypeScript 7 (--checkers)"
+    }
+  ]
+}

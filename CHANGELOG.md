@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to typescript-perf. The JSON output follows its own schema version (`typescript-perf/v1`, see
+[docs/schema.md](docs/schema.md)).
+
+## [0.2.0] - 2026-11-14
+
+First release meant for CI. The project was called `typecost` up to 0.1. It is now `typescript-perf`, with the commands `typescript-perf` and `tsperf`, the schema `typescript-perf/v1` and the config file `typescript-perf.config.ts`.
+
+### Commands
+
+- `typescript-perf`: measures the type-check (median, min and max over N runs, after a warm-up run) and lists findings. Findings
+  that can be applied without touching your files are re-measured. They are reported as **Verified** only when every
+  run is faster than every baseline run and the compiler's diagnostics are byte-identical.
+- `typescript-perf why`: one `--generateTrace` run, streamed. It shows top files, top expressions, types created per
+  declaration (per checker on TypeScript 7), duplicate packages, and the costly patterns the trace proves. `--open`
+  keeps the trace for Perfetto.
+- `typescript-perf compare <ref>`: the working tree against a git ref, in a temporary worktree, with runs interleaved in
+  alternating order. Each delta comes with its noise. `--fail-on metric:pct%` sets thresholds, and `--why` attributes
+  instantiation changes to declarations.
+- `typescript-perf budget` / `budget --init`: absolute limits in `typescript-perf.config.ts` (or the `"typescript-perf"` field of
+  package.json). Tolerance is 0 by default on TypeScript 5/6 and 1% for counters on TypeScript 7.
+- `typescript-perf ts7`: the project's TypeScript against TypeScript 7, covering time, memory, single-threaded vs parallel,
+  `--checkers` values, new and removed errors, and the tsconfig options each compiler rejects (from their own
+  diagnostics).
+
+### Findings
+
+`skip-lib-check`, `implicit-types`, `stray-files`, `barrel-imports`, `duplicate-packages`, `explicit-return-types`,
+`checkers`. Patterns in `why`: `mapped-type-as-remap`, `recursive-conditional`, `template-literal-union`, `variance`,
+`barrel-reexports`. Each one has a page in [docs/patterns](docs/patterns).
+
+### Output and integration
+
+- Terminal output where every problem has the same structure: Problem, Evidence, Impact (before/after bars),
+  Solution (the change as a diff), Status, Learn more. It adapts to the terminal width, works without colors, has
+  clickable links, and shows a progress indicator with the current step and the elapsed time.
+- `--html` / `--html-out`: a self-contained HTML report (no network, light and dark, printable, readable on a
+  phone) that opens with a visual verdict: a check-time gauge, a treemap of files, a pass/fail banner or a column
+  chart, depending on the command. The JSON is embedded and downloadable.
+- Every check reports its outcome (`checks` in the JSON): what is already fine is shown, not only problems.
+
+- `--json` (schema `typescript-perf/v1`, JSON Schema in `schema/`), `--markdown` (PR comment), `--json-file`.
+- Composite GitHub Action (`action.yml`): compare with the base branch, budget, one sticky PR comment, report artifact.
+- Public API: `analyze`, `measure`, `compare`, `checkBudget`, `why`, `ts7Report`, `defineConfig`, and the types.
+
+### Compatibility
+
+- TypeScript 5.x, 6.0 and 7.0, through the compiler's CLI only. typescript-perf never loads the compiler API.
+- Optional flags (`--checkers`, `--singleThreaded`...) are detected from `tsc --help --all`, never assumed.
+- Project references are measured with `tsc -b --force` in a temporary copy, per project.
+- Incremental projects (Next.js) are measured with `--incremental false`, so a warm build cache cannot fake a speed-up.
+- Node 20 and 22, Linux and macOS.
+
+## [0.1.0]
+
+Prototype: measurement and three findings.
