@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { parseHelpFlags } from "./parse.js";
-import { run } from "./runner.js";
+import { isNodeScript, run } from "./runner.js";
 import type { CompilerCapabilities, CompilerInfo, Environment } from "./types.js";
 
 /** Find the TypeScript compiler the project itself uses, so we measure what the team actually runs. */
@@ -82,18 +83,46 @@ export function findCompilers(cwd: string): CompilerInfo[] {
   return found;
 }
 
+/**
+ * A compiler given by path (--tsc, --tsc7). The version comes from the compiler
+ * itself (`tsc -v`). Only if that fails is it read from the package.json above
+ * the real file: node_modules/.bin/tsc is a symlink, and walking up from the
+ * link would find an unrelated package.json.
+ */
 function fromBin(bin: string): CompilerInfo {
   if (!existsSync(bin)) throw new Error(`Compiler not found: ${bin}`);
-  let dir = path.dirname(bin);
+  const real = realpathSync(bin);
+  const version = versionFromCli(real) ?? versionFromPackage(real) ?? "unknown";
+  return info(real, version, "explicit");
+}
+
+/** "Version 7.0.2" from `tsc -v`, or undefined if the binary does not answer. */
+export function versionFromCli(bin: string): string | undefined {
+  try {
+    const [cmd, args] = isNodeScript(bin) ? [process.execPath, [bin, "-v"]] : [bin, ["-v"]];
+    const out = execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000, env: { ...process.env, NO_COLOR: "1" } });
+    return out.match(/Version\s+(\d+\.\d+\.\d+[^\s]*)/)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+/** Version of the nearest package.json above the (real) compiler file that names a compiler package. */
+function versionFromPackage(realBin: string): string | undefined {
+  let dir = path.dirname(realBin);
   while (dir !== path.dirname(dir)) {
     const p = path.join(dir, "package.json");
     if (existsSync(p)) {
-      const meta = JSON.parse(readFileSync(p, "utf8"));
-      if (meta.version) return { ...info(bin, meta.version, "explicit") };
+      try {
+        const meta = JSON.parse(readFileSync(p, "utf8"));
+        if (meta.version && (meta.name === "typescript" || meta.name === "@typescript/native-preview")) return meta.version;
+      } catch {
+        /* unreadable package.json: keep looking */
+      }
     }
     dir = path.dirname(dir);
   }
-  return info(bin, "unknown", "explicit");
+  return undefined;
 }
 
 function info(bin: string, version: string, source: CompilerInfo["source"]): CompilerInfo {

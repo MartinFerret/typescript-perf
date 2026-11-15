@@ -3,6 +3,14 @@
 All notable changes to typescript-perf. The JSON output follows its own schema version (`typescript-perf/v1`, see
 [docs/schema.md](docs/schema.md)).
 
+## [0.2.1] - unreleased
+
+### Fixed
+
+- `--tsc` and `--tsc7` given as `node_modules/.bin/tsc` reported the wrong version (for example "is 1.0.0"): the
+  symlink was not resolved, and the version was read from whatever package.json sat above `node_modules`. The version
+  now comes from the compiler itself (`tsc -v`), with the package.json of the real file as a fallback.
+
 ## [0.2.0] - 2026-11-14
 
 First release meant for CI. The project was called `typecost` up to 0.1. It is now `typescript-perf`, with the commands `typescript-perf` and `tsperf`, the schema `typescript-perf/v1` and the config file `typescript-perf.config.ts`.
