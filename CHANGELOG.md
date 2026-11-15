@@ -10,6 +10,11 @@ All notable changes to typescript-perf. The JSON output follows its own schema v
 - `--tsc` and `--tsc7` given as `node_modules/.bin/tsc` reported the wrong version (for example "is 1.0.0"): the
   symlink was not resolved, and the version was read from whatever package.json sat above `node_modules`. The version
   now comes from the compiler itself (`tsc -v`), with the package.json of the real file as a fallback.
+- `ts7` credited parallel checking with part of the speed-up even when it brought nothing (on a 2-CPU machine,
+  single-threaded was faster than the default). The split is now computed from the measurements: the parallelism
+  factor (single-threaded / default) is reported only when the run ranges do not overlap. Otherwise the summary says
+  that all of the gain comes from the native compiler, with the number of CPUs, and whether parallel checking is
+  neutral or slower. A `--checkers` value clearly faster than the default is reported with its time.
 
 ## [0.2.0] - 2026-11-14
 

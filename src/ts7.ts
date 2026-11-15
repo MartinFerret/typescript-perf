@@ -2,10 +2,10 @@ import os from "node:os";
 import { capabilities, showConfig } from "./detect.js";
 import { measure } from "./measure.js";
 import { configDiagnostics } from "./parse.js";
-import { fmtPct, round } from "./stats.js";
+import { clearlyLower, fmtPct, round } from "./stats.js";
 
 const mem = (n: number) => (n >= 1024 ? `${round(n / 1024, 1)} GB` : `${Math.round(n)} MB`);
-import type { CompilerInfo, Measurement, Ts7Report } from "./types.js";
+import type { CompilerInfo, Measurement, Stat, Ts7Report } from "./types.js";
 
 export interface Ts7Options {
   /** The project's current compiler (TypeScript 5 or 6). */
@@ -76,13 +76,19 @@ export async function ts7Report(o: Ts7Options): Promise<Ts7Report> {
   if (toBlocked) summary.push(`TypeScript ${o.to.version} stopped before type-checking because of the removed tsconfig options below: fix them first, the timings are not comparable yet.`);
   if (blocked) {
     /* no speed or memory comparison: one side did not type-check */
-  } else if (b > 0) summary.push(`Check time: ${ms(a)} → ${ms(b)} (${round(a / b, 1)}× faster with TypeScript ${o.to.version}, median of ${runs} runs).`);
-  if (!blocked && single && single.total.checkTimeMs.median > 0) {
-    const s = single.total.checkTimeMs.median;
-    summary.push(`Single-threaded: ${ms(s)}, so ${round(a / s, 1)}× comes from the native compiler alone and the rest from parallel checking.`);
+  } else if (b > 0) summary.push(`Check time: ${ms(a)} → ${ms(b)} (${round(a / b, 1)}× faster with TypeScript ${o.to.version}, median of ${runs} run${runs === 1 ? "" : "s"}).`);
+  if (!blocked && b > 0) {
+    summary.push(
+      ...parallelismSummary({
+        from: fromM.total.checkTimeMs,
+        to: toM.total.checkTimeMs,
+        single: single && !single.warnings.length ? single.total.checkTimeMs : undefined,
+        checkers,
+        cpus: os.cpus().length,
+        fromVersion: o.from.version,
+      }),
+    );
   }
-  const best = checkers?.slice().sort((x, y) => x.checkTimeMs.median - y.checkTimeMs.median)[0];
-  if (!blocked && best && best.checkTimeMs.max < toM.total.checkTimeMs.min) summary.push(`--checkers ${best.value} was faster than the default on this machine (${ms(best.checkTimeMs.median)}).`);
   const fm = fromM.total.memoryMB?.median;
   const tm = toM.total.memoryMB?.median;
   if (!blocked && fm && tm) summary.push(`Compiler-reported memory: ${mem(fm)} → ${mem(tm)}${tm > fm * 1.2 ? " (higher: check your CI runners' memory)" : ""}. Not comparable to RSS, and measured differently by each compiler.`);
@@ -101,4 +107,47 @@ export async function ts7Report(o: Ts7Options): Promise<Ts7Report> {
     config: { deprecated, removed: gone },
     summary,
   };
+}
+
+export interface ParallelismInput {
+  /** Check time of the current compiler. */
+  from: Stat;
+  /** TypeScript 7 with its default settings. */
+  to: Stat;
+  /** TypeScript 7 with --singleThreaded, when the compiler supports it. */
+  single?: Stat;
+  /** TypeScript 7 with each --checkers value tried. */
+  checkers?: { value: number; checkTimeMs: Stat }[];
+  cpus: number;
+  fromVersion: string;
+}
+
+/**
+ * How much of the TypeScript 7 speed-up comes from the native compiler and how
+ * much from parallel checking, computed from the measurements. A difference
+ * counts only when the run ranges do not overlap (the same noise rule as
+ * everywhere else), so "parallel checking helps" is never assumed.
+ */
+export function parallelismSummary(p: ParallelismInput): string[] {
+  const out: string[] = [];
+  const a = p.from.median;
+  const b = p.to.median;
+  const cpus = `${p.cpus} CPU${p.cpus === 1 ? "" : "s"}`;
+  if (p.single && p.single.median > 0 && b > 0) {
+    const s = p.single.median;
+    const native = round(a / s, 1);
+    const parallel = round(s / b, 2);
+    if (clearlyLower(p.to, p.single)) {
+      out.push(`Single-threaded: ${ms(s)}. The native compiler alone is ${native}× faster, and parallel checking adds ${round(s / b, 1)}× on this machine (${cpus}).`);
+    } else if (clearlyLower(p.single, p.to)) {
+      out.push(`Single-threaded: ${ms(s)}, default: ${ms(b)}. All of the gain comes from the native compiler (${native}×): on this machine (${cpus}), parallel checking by default is slower than one thread (factor ${parallel}).`);
+    } else {
+      out.push(`Single-threaded: ${ms(s)}, default: ${ms(b)}. All of the gain comes from the native compiler (${native}×): on this machine (${cpus}), parallel checking by default brings nothing measurable (factor ${parallel}, within the run-to-run spread).`);
+    }
+  }
+  const best = p.checkers?.slice().sort((x, y) => x.checkTimeMs.median - y.checkTimeMs.median)[0];
+  if (best && clearlyLower(best.checkTimeMs, p.to)) {
+    out.push(`--checkers ${best.value} is faster than the default on this machine: ${ms(best.checkTimeMs.median)} instead of ${ms(b)} (${round(a / best.checkTimeMs.median, 1)}× faster than TypeScript ${p.fromVersion}).`);
+  }
+  return out;
 }
