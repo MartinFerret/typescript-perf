@@ -7,11 +7,11 @@ Identifiers:     49100
 Symbols:         56487
 Types:           33024
 Instantiations:  28115
-Memory used:    63366K
-Memory allocs:  289898
+Memory used:    63333K
+Memory allocs:  289910
 Config time:    0.000s
-Parse time:     0.013s
+Parse time:     0.012s
 Bind time:      0.005s
-Check time:     0.107s
+Check time:     0.095s
 Emit time:      0.000s
-Total time:     0.126s
+Total time:     0.113s

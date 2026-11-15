@@ -14,15 +14,15 @@ Identifiers:                45857
 Symbols:                    29535
 Types:                         85
 Instantiations:                 0
-Memory used:               56491K
+Memory used:               56483K
 Assignability cache size:       0
 Identity cache size:            0
 Subtype cache size:             0
 Strict subtype cache size:      0
 I/O Read time:              0.00s
-Parse time:                 0.08s
+Parse time:                 0.07s
 Program time:               0.08s
 Bind time:                  0.04s
 printTime time:             0.00s
 Emit time:                  0.00s
-Total time:                 0.13s
+Total time:                 0.12s

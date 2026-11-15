@@ -9,13 +9,13 @@ Identifiers:                40034
 Symbols:                    30135
 Types:                      14275
 Instantiations:              2973
-Memory used:               74082K
+Memory used:               74034K
 Assignability cache size:    4010
 Identity cache size:            0
 Subtype cache size:             0
 Strict subtype cache size:      0
 I/O Read time:              0.00s
-Parse time:                 0.07s
+Parse time:                 0.06s
 ResolveLibrary time:        0.00s
 Program time:               0.07s
 Bind time:                  0.04s

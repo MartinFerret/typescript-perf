@@ -291,6 +291,8 @@ export interface Ts7Report {
     removed: string[];
   };
   summary: string[];
+  /** Conditions whose check-time spread is above the noise threshold (also in the summary). */
+  warnings: string[];
 }
 
 export interface Environment {

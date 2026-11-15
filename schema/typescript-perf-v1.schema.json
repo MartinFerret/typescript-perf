@@ -1102,6 +1102,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Conditions whose check-time spread is above the noise threshold (10%)."
         }
       }
     },

@@ -95,5 +95,5 @@ that were crossed).
 
 `from` and `to` (`{ compiler, measurement }`), `singleThreaded` (when the compiler supports `--singleThreaded`),
 `checkers` (`{ value, checkTimeMs, totalTimeMs? }[]`, when it supports `--checkers`), `diagnostics` (`{ added, removed }`,
-excluding tsconfig errors), `config` (`{ deprecated, removed }`, from each compiler's own TS5xxx diagnostics) and `summary`
-(factual sentences).
+excluding tsconfig errors), `config` (`{ deprecated, removed }`, from each compiler's own TS5xxx diagnostics), `summary`
+(factual sentences) and `warnings` (conditions whose check-time spread is above 10%, also repeated in `summary`).

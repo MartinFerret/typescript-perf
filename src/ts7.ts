@@ -2,7 +2,8 @@ import os from "node:os";
 import { capabilities, showConfig } from "./detect.js";
 import { measure } from "./measure.js";
 import { configDiagnostics } from "./parse.js";
-import { clearlyLower, fmtPct, round } from "./stats.js";
+import { NOISE_WARN_PCT } from "./constants.js";
+import { clearlyLower, fmtPct, round, spreadPct } from "./stats.js";
 
 const mem = (n: number) => (n >= 1024 ? `${round(n / 1024, 1)} GB` : `${Math.round(n)} MB`);
 import type { CompilerInfo, Measurement, Stat, Ts7Report } from "./types.js";
@@ -96,6 +97,13 @@ export async function ts7Report(o: Ts7Options): Promise<Ts7Report> {
   if (added.length) summary.push(`${added.length} new error${added.length > 1 ? "s" : ""} with TypeScript 7 to fix before switching.`);
   else if (!gone.length) summary.push("No new errors with TypeScript 7.");
   if (removed.length) summary.push(`${removed.length} error${removed.length > 1 ? "s" : ""} reported by TypeScript ${o.from.version} no longer appear${removed.length > 1 ? "" : "s"} with 7.`);
+  const warnings = spreadWarnings([
+    { label: `TypeScript ${o.from.version}`, checkTimeMs: fromM.total.checkTimeMs, skip: fromBlocked },
+    { label: `TypeScript ${o.to.version} (default)`, checkTimeMs: toM.total.checkTimeMs, skip: toBlocked },
+    ...(single ? [{ label: `TypeScript ${o.to.version} single-threaded`, checkTimeMs: single.total.checkTimeMs, skip: single.warnings.length > 0 }] : []),
+    ...(checkers ?? []).map((c) => ({ label: `TypeScript ${o.to.version} --checkers ${c.value}`, checkTimeMs: c.checkTimeMs })),
+  ]);
+  summary.push(...warnings);
   if (fromM.stability.counters === "identical" && toM.stability.counters === "varies") summary.push(`TypeScript 7's counters varied between runs (up to ${fmtPct(toM.stability.counterSpreadPct)}): use a tolerance in budgets.`);
 
   return {
@@ -106,6 +114,7 @@ export async function ts7Report(o: Ts7Options): Promise<Ts7Report> {
     diagnostics: { added, removed },
     config: { deprecated, removed: gone },
     summary,
+    warnings,
   };
 }
 
@@ -148,6 +157,26 @@ export function parallelismSummary(p: ParallelismInput): string[] {
   const best = p.checkers?.slice().sort((x, y) => x.checkTimeMs.median - y.checkTimeMs.median)[0];
   if (best && clearlyLower(best.checkTimeMs, p.to)) {
     out.push(`--checkers ${best.value} is faster than the default on this machine: ${ms(best.checkTimeMs.median)} instead of ${ms(b)} (${round(a / best.checkTimeMs.median, 1)}× faster than TypeScript ${p.fromVersion}).`);
+  }
+  return out;
+}
+
+/**
+ * One warning per measured condition whose check-time spread is above the
+ * threshold, naming the condition and its spread, with what to do about it.
+ */
+export function spreadWarnings(conditions: { label: string; checkTimeMs: Stat; skip?: boolean }[], thresholdPct = NOISE_WARN_PCT): string[] {
+  const out: string[] = [];
+  for (const c of conditions) {
+    if (c.skip || c.checkTimeMs.values.length < 2) continue;
+    const spread = spreadPct(c.checkTimeMs);
+    if (spread <= thresholdPct) continue;
+    // Suggest more runs than were made: --runs 10 means nothing to someone who already ran 10.
+    const runs = c.checkTimeMs.values.length;
+    const more = Math.max(10, runs * 2);
+    out.push(
+      `Warning: check times of ${c.label} are spread by ${spread}% (${ms(c.checkTimeMs.min)} to ${ms(c.checkTimeMs.max)} over ${runs} runs, above the ${thresholdPct}% threshold), so its median is less reliable. Run more times (--runs ${more}) and close other applications.`,
+    );
   }
   return out;
 }

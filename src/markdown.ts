@@ -1,4 +1,5 @@
 import { mb, num, rangeNum, rangeTime, time } from "./format.js";
+import { spreadPct } from "./stats.js";
 import type { Report } from "./types.js";
 
 /* Markdown for pull-request comments. The first line is a stable marker, so
@@ -41,6 +42,27 @@ export function renderMarkdown(r: Report): string {
     if (m.total.memoryMB) out.push(`| Memory (compiler) | ${mb(m.total.memoryMB.median)} | |`);
     if (m.total.types) out.push(`| Types | ${num(m.total.types.median)} | ${rangeNum(m.total.types) || "1 run"} |`);
     if (m.total.instantiations) out.push(`| Instantiations | ${num(m.total.instantiations.median)} | ${rangeNum(m.total.instantiations) || "1 run"} |`);
+  }
+  if (r.ts7) {
+    const t = r.ts7;
+    out.push("", `TypeScript ${t.from.compiler.version} vs ${t.to.compiler.version}, median of ${t.from.measurement.runs} run${t.from.measurement.runs === 1 ? "" : "s"} each.`, "");
+    out.push("| Condition | Check time | Min | Max | Spread | Total time | Memory |", "|---|---:|---:|---:|---:|---:|---:|");
+    const row = (label: string, check: { median: number; min: number; max: number; values: number[] }, total?: { median: number }, memory?: { median: number }, blocked = false) =>
+      out.push(
+        blocked
+          ? `| ${label} | did not type-check | | | | | |`
+          : `| ${label} | **${time(check.median)}** | ${time(check.min)} | ${time(check.max)} | ${spreadPct(check)}% | ${total ? time(total.median) : ""} | ${memory ? mb(memory.median) : ""} |`,
+      );
+    const m = (x: typeof t.from.measurement) => [x.total.checkTimeMs, x.total.totalTimeMs, x.total.memoryMB, x.warnings.length > 0] as const;
+    row(`TypeScript ${t.from.compiler.version}`, ...m(t.from.measurement));
+    row(`TypeScript ${t.to.compiler.version} (default)`, ...m(t.to.measurement));
+    if (t.singleThreaded) row(`TypeScript ${t.to.compiler.version} single-threaded`, ...m(t.singleThreaded));
+    for (const c of t.checkers ?? []) row(`TypeScript ${t.to.compiler.version} --checkers ${c.value}`, c.checkTimeMs, c.totalTimeMs);
+    if (t.warnings?.length) out.push("", "> [!WARNING]", ...t.warnings.map((w) => `> - ${w.replace(/^Warning: (.)/, (_m: string, c: string) => c.toUpperCase())}`));
+    const summary = t.summary.filter((s) => !t.warnings?.includes(s));
+    out.push("", "**Summary**", "", ...summary.map((s) => `- ${s}`));
+    if (t.config.removed.length) out.push("", "**tsconfig options TypeScript 7 rejects**", "", ...t.config.removed.map((o) => `- ${o}`));
+    if (t.diagnostics.added.length) out.push("", "**New errors with TypeScript 7**", "", ...t.diagnostics.added.slice(0, 20).map((d) => `- \`${d.split("\n")[0]}\``));
   }
   if (r.findings?.length) {
     out.push("", "**Findings**", "");

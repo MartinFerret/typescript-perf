@@ -42,30 +42,30 @@
         "total": {
           "project": "tsconfig.json",
           "checkTimeMs": {
-            "median": 680,
-            "min": 670,
-            "max": 690,
+            "median": 645,
+            "min": 640,
+            "max": 650,
             "values": [
-              690,
-              670
+              650,
+              640
             ]
           },
           "totalTimeMs": {
-            "median": 825,
-            "min": 820,
-            "max": 830,
+            "median": 775,
+            "min": 770,
+            "max": 780,
             "values": [
-              830,
-              820
+              780,
+              770
             ]
           },
           "memoryMB": {
-            "median": 123.95,
-            "min": 123.9,
-            "max": 124,
+            "median": 125.9,
+            "min": 124.2,
+            "max": 127.6,
             "values": [
-              124,
-              123.9
+              124.2,
+              127.6
             ]
           },
           "files": {
@@ -100,7 +100,7 @@
         "stability": {
           "counters": "identical",
           "counterSpreadPct": 0,
-          "checkTimeSpreadPct": 2.94
+          "checkTimeSpreadPct": 1.55
         },
         "diagnostics": [],
         "warnings": []
@@ -133,21 +133,21 @@
         "total": {
           "project": "tsconfig.json",
           "checkTimeMs": {
-            "median": 253.5,
-            "min": 252,
-            "max": 255,
+            "median": 241,
+            "min": 238,
+            "max": 244,
             "values": [
-              255,
-              252
+              244,
+              238
             ]
           },
           "totalTimeMs": {
-            "median": 272,
-            "min": 271,
-            "max": 273,
+            "median": 260,
+            "min": 257,
+            "max": 263,
             "values": [
-              273,
-              271
+              263,
+              257
             ]
           },
           "memoryMB": {
@@ -191,7 +191,7 @@
         "stability": {
           "counters": "identical",
           "counterSpreadPct": 0,
-          "checkTimeSpreadPct": 1.18
+          "checkTimeSpreadPct": 2.49
         },
         "diagnostics": [],
         "warnings": []
@@ -217,30 +217,30 @@
       "total": {
         "project": "tsconfig.json",
         "checkTimeMs": {
-          "median": 377.5,
-          "min": 375,
-          "max": 380,
+          "median": 342,
+          "min": 341,
+          "max": 343,
           "values": [
-            375,
-            380
+            341,
+            343
           ]
         },
         "totalTimeMs": {
-          "median": 400,
-          "min": 397,
-          "max": 403,
+          "median": 363.5,
+          "min": 362,
+          "max": 365,
           "values": [
-            397,
-            403
+            362,
+            365
           ]
         },
         "memoryMB": {
-          "median": 60.25,
-          "min": 60.2,
+          "median": 60.3,
+          "min": 60.3,
           "max": 60.3,
           "values": [
             60.3,
-            60.2
+            60.3
           ]
         },
         "files": {
@@ -275,7 +275,7 @@
       "stability": {
         "counters": "identical",
         "counterSpreadPct": 0,
-        "checkTimeSpreadPct": 1.32
+        "checkTimeSpreadPct": 0.58
       },
       "diagnostics": [],
       "warnings": []
@@ -284,42 +284,42 @@
       {
         "value": 2,
         "checkTimeMs": {
-          "median": 270.5,
-          "min": 266,
-          "max": 275,
+          "median": 247.5,
+          "min": 245,
+          "max": 250,
           "values": [
-            275,
-            266
+            250,
+            245
           ]
         },
         "totalTimeMs": {
-          "median": 290,
-          "min": 285,
-          "max": 295,
+          "median": 265,
+          "min": 263,
+          "max": 267,
           "values": [
-            295,
-            285
+            267,
+            263
           ]
         }
       },
       {
         "value": 8,
         "checkTimeMs": {
-          "median": 254,
-          "min": 253,
-          "max": 255,
+          "median": 242,
+          "min": 241,
+          "max": 243,
           "values": [
-            255,
-            253
+            241,
+            243
           ]
         },
         "totalTimeMs": {
-          "median": 274,
-          "min": 273,
-          "max": 275,
+          "median": 260.5,
+          "min": 259,
+          "max": 262,
           "values": [
-            275,
-            273
+            259,
+            262
           ]
         }
       }
@@ -333,10 +333,11 @@
       "removed": []
     },
     "summary": [
-      "Check time: 680 ms → 254 ms (2.7× faster with TypeScript 7.0.2, median of 2 runs).",
-      "Single-threaded: 378 ms, so 1.8× comes from the native compiler alone and the rest from parallel checking.",
-      "Compiler-reported memory: 124 MB → 64 MB. Not comparable to RSS, and measured differently by each compiler.",
+      "Check time: 645 ms → 241 ms (2.7× faster with TypeScript 7.0.2, median of 2 runs).",
+      "Single-threaded: 342 ms. The native compiler alone is 1.9× faster, and parallel checking adds 1.4× on this machine (12 CPUs).",
+      "Compiler-reported memory: 126 MB → 64 MB. Not comparable to RSS, and measured differently by each compiler.",
       "No new errors with TypeScript 7."
-    ]
+    ],
+    "warnings": []
   }
 }

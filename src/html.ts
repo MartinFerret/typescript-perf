@@ -478,11 +478,14 @@ function ts7Body(r: Report): string {
   for (const c of t.checkers ?? []) cols.push({ label: `7, --checkers ${c.value}`, value: c.checkTimeMs.median, display: time(c.checkTimeMs.median), tone: "accent", note: !fromBlocked && c.checkTimeMs.median ? `${Math.round((a / c.checkTimeMs.median) * 10) / 10}×` : "" });
   const list = (title: string, items: string[], tone: Tone) =>
     items.length ? `<section><div class="section-head"><h2>${esc(title)}</h2><span class="count ${tone}">${items.length}</span></div><ul class="plain">${items.map((i) => `<li>${rich(i)}</li>`).join("")}</ul></section>` : "";
-  return `${hero}${cols.length ? `<section><div class="section-head"><h2>Check time</h2></div>${columns(cols)}</section>` : ""}
+  const warn = (t.warnings ?? []).length
+    ? `<section class="banner warn"><div class="banner-title">${ICON.dot} Noisy measurements</div>${(t.warnings ?? []).map((w) => `<p class="reason">${esc(w.replace(/^Warning: (.)/, (_m: string, c: string) => c.toUpperCase()))}</p>`).join("")}</section>`
+    : "";
+  return `${hero}${warn}${cols.length ? `<section><div class="section-head"><h2>Check time</h2></div>${columns(cols)}</section>` : ""}
     ${list("tsconfig options to change", t.config.removed, "bad")}
     ${list("New errors with TypeScript 7", t.diagnostics.added.map((d) => d.split("\n")[0]), "bad")}
     ${list(`Deprecated in TypeScript ${t.from.compiler.version}`, t.config.deprecated, "warn")}
-    <section><div class="section-head"><h2>Summary</h2></div><ul class="plain">${t.summary.map((s) => `<li>${rich(s)}</li>`).join("")}</ul></section>`;
+    <section><div class="section-head"><h2>Summary</h2></div><ul class="plain">${t.summary.filter((s) => !(t.warnings ?? []).includes(s)).map((s) => `<li>${rich(s)}</li>`).join("")}</ul></section>`;
 }
 
 /* -------------------------------------------------------------------- page */

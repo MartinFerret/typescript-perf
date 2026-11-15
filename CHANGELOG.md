@@ -15,6 +15,13 @@ All notable changes to typescript-perf. The JSON output follows its own schema v
   factor (single-threaded / default) is reported only when the run ranges do not overlap. Otherwise the summary says
   that all of the gain comes from the native compiler, with the number of CPUs, and whether parallel checking is
   neutral or slower. A `--checkers` value clearly faster than the default is reported with its time.
+- `ts7` gave no warning when a condition's runs were widely spread (40.91% for the TypeScript 7 default on a busy
+  machine). Above a 10% spread (documented in the README), a warning names the condition, gives its spread and range,
+  and advises more runs than were made (`--runs 10`, or twice the runs already made) or closing other
+  applications. It appears in the summary, in `ts7.warnings` in the JSON, and
+  in the terminal, Markdown and HTML outputs.
+- `ts7 --markdown` printed an empty comment. It now has a table per condition (check time median, min, max, spread,
+  total time, memory), the warnings, the summary, the tsconfig options to change and the new errors.
 
 ## [0.2.0] - 2026-11-14
 

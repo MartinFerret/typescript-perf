@@ -60,12 +60,12 @@
             ]
           },
           "memoryMB": {
-            "median": 55.2,
-            "min": 55.2,
-            "max": 55.2,
+            "median": 55.1,
+            "min": 55.1,
+            "max": 55.1,
             "values": [
-              55.2,
-              55.2
+              55.1,
+              55.1
             ]
           },
           "files": {
@@ -148,20 +148,20 @@
             ]
           },
           "totalTimeMs": {
-            "median": 16.5,
-            "min": 16,
+            "median": 17,
+            "min": 17,
             "max": 17,
             "values": [
               17,
-              16
+              17
             ]
           },
           "memoryMB": {
-            "median": 22.35,
+            "median": 22.3,
             "min": 22.3,
-            "max": 22.4,
+            "max": 22.3,
             "values": [
-              22.4,
+              22.3,
               22.3
             ]
           },
@@ -229,6 +229,7 @@
       "TypeScript 6.0.3 stopped before type-checking because of tsconfig errors (deprecated options are errors from TypeScript 6 on): its numbers do not measure your code.",
       "TypeScript 7.0.2 stopped before type-checking because of the removed tsconfig options below: fix them first, the timings are not comparable yet.",
       "3 tsconfig options to change before switching (TypeScript 7 rejects them)."
-    ]
+    ],
+    "warnings": []
   }
 }

@@ -4,11 +4,11 @@ Identifiers:     51103
 Symbols:         34424
 Types:            1648
 Instantiations:     90
-Memory used:    26484K
-Memory allocs:   48650
+Memory used:    26609K
+Memory allocs:   48683
 Config time:    0.000s
-Parse time:     0.015s
+Parse time:     0.013s
 Bind time:      0.005s
 Check time:     0.001s
 Emit time:      0.000s
-Total time:     0.022s
+Total time:     0.019s

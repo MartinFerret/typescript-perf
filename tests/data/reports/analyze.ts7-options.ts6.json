@@ -41,12 +41,12 @@
         ]
       },
       "totalTimeMs": {
-        "median": 140,
-        "min": 140,
-        "max": 140,
+        "median": 120,
+        "min": 120,
+        "max": 120,
         "values": [
-          140,
-          140
+          120,
+          120
         ]
       },
       "memoryMB": {

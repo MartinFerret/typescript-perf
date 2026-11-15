@@ -32,30 +32,30 @@
     "total": {
       "project": "tsconfig.json",
       "checkTimeMs": {
-        "median": 280,
-        "min": 270,
-        "max": 290,
+        "median": 255,
+        "min": 250,
+        "max": 260,
         "values": [
-          270,
-          290
+          250,
+          260
         ]
       },
       "totalTimeMs": {
-        "median": 425,
-        "min": 410,
-        "max": 440,
+        "median": 390,
+        "min": 390,
+        "max": 390,
         "values": [
-          410,
-          440
+          390,
+          390
         ]
       },
       "memoryMB": {
-        "median": 83.1,
-        "min": 82.9,
-        "max": 83.3,
+        "median": 82.7,
+        "min": 82.5,
+        "max": 82.9,
         "values": [
-          82.9,
-          83.3
+          82.5,
+          82.9
         ]
       },
       "files": {
@@ -90,7 +90,7 @@
     "stability": {
       "counters": "identical",
       "counterSpreadPct": 0,
-      "checkTimeSpreadPct": 7.14
+      "checkTimeSpreadPct": 3.92
     },
     "diagnostics": [],
     "warnings": []
@@ -101,8 +101,8 @@
       "severity": "high",
       "title": "Declaration files are type-checked on every run",
       "evidence": [
-        "Check time 280 ms (270 ms to 290 ms) with declaration files checked",
-        "Check time 25 ms (20 ms to 30 ms) with --skipLibCheck (91.07% less)",
+        "Check time 255 ms (250 ms to 260 ms) with declaration files checked",
+        "Check time 20 ms (identical in 2 runs) with --skipLibCheck (92.16% less)",
         "72 declaration files (.d.ts) in the program, none of them the project's own sources"
       ],
       "why": "Without skipLibCheck, the compiler re-checks every declaration file it loads, including libraries you don't own and can't fix.",
@@ -114,26 +114,26 @@
       },
       "verification": {
         "status": "verified",
-        "detail": "measured 91.07% faster, same diagnostics byte for byte",
+        "detail": "measured 92.16% faster, same diagnostics byte for byte",
         "method": "--skipLibCheck on the command line (same effect as the tsconfig option, nothing written)",
         "before": {
           "checkTimeMs": {
-            "median": 280,
-            "min": 270,
-            "max": 290,
+            "median": 255,
+            "min": 250,
+            "max": 260,
             "values": [
-              270,
-              290
+              250,
+              260
             ]
           }
         },
         "after": {
           "checkTimeMs": {
-            "median": 25,
+            "median": 20,
             "min": 20,
-            "max": 30,
+            "max": 20,
             "values": [
-              30,
+              20,
               20
             ]
           }

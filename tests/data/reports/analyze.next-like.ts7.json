@@ -32,21 +32,21 @@
     "total": {
       "project": "tsconfig.json",
       "checkTimeMs": {
-        "median": 165,
-        "min": 164,
-        "max": 166,
+        "median": 160,
+        "min": 159,
+        "max": 161,
         "values": [
-          164,
-          166
+          159,
+          161
         ]
       },
       "totalTimeMs": {
-        "median": 184,
-        "min": 183,
-        "max": 185,
+        "median": 178,
+        "min": 177,
+        "max": 179,
         "values": [
-          183,
-          185
+          177,
+          179
         ]
       },
       "memoryMB": {
@@ -90,7 +90,7 @@
     "stability": {
       "counters": "identical",
       "counterSpreadPct": 0,
-      "checkTimeSpreadPct": 1.21
+      "checkTimeSpreadPct": 1.25
     },
     "diagnostics": [],
     "warnings": []
@@ -101,7 +101,7 @@
       "severity": "high",
       "title": "Declaration files are type-checked on every run",
       "evidence": [
-        "Check time 165 ms (164 ms to 166 ms) with declaration files checked",
+        "Check time 160 ms (159 ms to 161 ms) with declaration files checked",
         "Check time 0 ms (identical in 2 runs) with --skipLibCheck (100% less)",
         "74 declaration files (.d.ts) in the program; 3 of them are yours (app/globals.d.ts, next-env.d.ts, .next/dev/types/routes.d.ts) and would no longer be checked either"
       ],
@@ -118,12 +118,12 @@
         "method": "--skipLibCheck on the command line (same effect as the tsconfig option, nothing written)",
         "before": {
           "checkTimeMs": {
-            "median": 165,
-            "min": 164,
-            "max": 166,
+            "median": 160,
+            "min": 159,
+            "max": 161,
             "values": [
-              164,
-              166
+              159,
+              161
             ]
           }
         },
@@ -148,7 +148,7 @@
       "title": "8 build output files are part of the program",
       "evidence": [
         "Matched by \"include\" in dist: dist/chunk0.d.ts, dist/chunk1.d.ts, dist/chunk2.d.ts, …",
-        "Check time 165 ms (164 ms to 166 ms) → 105 ms (identical in 2 runs) without them"
+        "Check time 160 ms (159 ms to 161 ms) → 99 ms (95 ms to 103 ms) without them"
       ],
       "why": "Files from build folders are generated from your sources: checking them again costs time and can report the same error twice.",
       "fix": "Add \"dist\" to \"exclude\" in tsconfig.json",
@@ -185,27 +185,27 @@
       },
       "verification": {
         "status": "verified",
-        "detail": "measured 36.36% faster, same diagnostics byte for byte",
+        "detail": "measured 38.12% faster, same diagnostics byte for byte",
         "method": "temporary tsconfig extending tsconfig.json with these folders excluded",
         "before": {
           "checkTimeMs": {
-            "median": 165,
-            "min": 164,
-            "max": 166,
+            "median": 160,
+            "min": 159,
+            "max": 161,
             "values": [
-              164,
-              166
+              159,
+              161
             ]
           }
         },
         "after": {
           "checkTimeMs": {
-            "median": 105,
-            "min": 105,
-            "max": 105,
+            "median": 99,
+            "min": 95,
+            "max": 103,
             "values": [
-              105,
-              105
+              95,
+              103
             ]
           }
         },
@@ -213,6 +213,54 @@
       },
       "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/stray-files.md",
       "lab": "https://martinferret.github.io/typescript-performance-lab/experiments/001-typed-events/"
+    },
+    {
+      "id": "checkers",
+      "severity": "low",
+      "title": "--checkers 8 checks this project 13.75% faster on this machine",
+      "evidence": [
+        "Default: check time 160 ms (159 ms to 161 ms)",
+        "--checkers 2: check time 205 ms (204 ms to 206 ms)",
+        "--checkers 8: check time 138 ms (identical in 2 runs)",
+        "12 logical CPUs on this machine: measure again on your CI runners before relying on it there"
+      ],
+      "why": "TypeScript 7 checks files in parallel with a fixed number of checkers by default; on machines with more cores, more checkers can finish sooner, at the cost of more memory.",
+      "fix": "Pass --checkers 8 (or set \"checkers\": 8 in tsconfig.json) on machines like this one",
+      "patch": {
+        "compilerOptions": {
+          "checkers": 8
+        }
+      },
+      "verification": {
+        "status": "verified",
+        "detail": "measured 13.75% faster, same diagnostics byte for byte",
+        "method": "--checkers 8 on the command line",
+        "before": {
+          "checkTimeMs": {
+            "median": 160,
+            "min": 159,
+            "max": 161,
+            "values": [
+              159,
+              161
+            ]
+          }
+        },
+        "after": {
+          "checkTimeMs": {
+            "median": 138,
+            "min": 138,
+            "max": 138,
+            "values": [
+              138,
+              138
+            ]
+          }
+        },
+        "diagnosticsIdentical": true
+      },
+      "docs": "https://github.com/MartinFerret/typescript-perf/blob/main/docs/patterns/checkers.md",
+      "lab": "https://martinferret.github.io/typescript-performance-lab/experiments/002-ts6-vs-ts7-type-fest/"
     }
   ],
   "checks": [
@@ -248,8 +296,8 @@
     },
     {
       "id": "checkers",
-      "status": "passed",
-      "detail": "the default is as fast as any other --checkers value on this machine (best: --checkers 8)"
+      "status": "finding",
+      "detail": "--checkers 8 checks this project 13.75% faster on this machine"
     }
   ]
 }

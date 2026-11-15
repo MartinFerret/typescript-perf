@@ -1,11 +1,11 @@
-07:51:47 PM - Projects in this build: 
+03:33:13 PM - Projects in this build: 
     * packages/core/tsconfig.json
     * packages/app/tsconfig.json
     * tsconfig.json
 
-07:51:47 PM - Project 'packages/core/tsconfig.json' is being forcibly rebuilt
+03:33:13 PM - Project 'packages/core/tsconfig.json' is being forcibly rebuilt
 
-07:51:47 PM - Building project 'packages/core/tsconfig.json'...
+03:33:13 PM - Building project 'packages/core/tsconfig.json'...
 
 Files:                    64
 Lines:                 56152
@@ -13,19 +13,19 @@ Identifiers:           48099
 Symbols:               55019
 Types:                 31859
 Instantiations:        28113
-Memory used:          61542K
-Memory allocs:        257383
+Memory used:          61522K
+Memory allocs:        257018
 Config time:          0.000s
 BuildInfo read time:  0.000s
-Parse time:           0.013s
+Parse time:           0.012s
 Bind time:            0.000s
-Check time:           0.106s
+Check time:           0.096s
 Emit time:            0.004s
-Changes compute time: 0.005s
-Total time:           0.129s
-07:51:47 PM - Project 'packages/app/tsconfig.json' is being forcibly rebuilt
+Changes compute time: 0.006s
+Total time:           0.119s
+03:33:13 PM - Project 'packages/app/tsconfig.json' is being forcibly rebuilt
 
-07:51:47 PM - Building project 'packages/app/tsconfig.json'...
+03:33:13 PM - Building project 'packages/app/tsconfig.json'...
 
 Files:                    65
 Lines:                 56154
@@ -33,16 +33,16 @@ Identifiers:           48102
 Symbols:               55028
 Types:                 31865
 Instantiations:        28113
-Memory used:          61815K
-Memory allocs:        436909
+Memory used:          61814K
+Memory allocs:        436589
 Config time:          0.000s
 BuildInfo read time:  0.000s
 Parse time:           0.000s
 Bind time:            0.000s
-Check time:           0.097s
+Check time:           0.091s
 Emit time:            0.001s
 Changes compute time: 0.000s
-Total time:           0.239s
+Total time:           0.222s
 Projects in scope:                    3
 Projects built:                       2
 Timestamps only updates:              0
@@ -52,13 +52,13 @@ Aggregate Identifiers:            96201
 Aggregate Symbols:               110047
 Aggregate Types:                  63724
 Aggregate Instantiations:         56226
-Aggregate Memory used:          123358K
-Aggregate Memory allocs:         694292
+Aggregate Memory used:          123336K
+Aggregate Memory allocs:         693607
 Aggregate Config time:           0.000s
 Aggregate BuildInfo read time:   0.000s
-Aggregate Parse time:            0.014s
+Aggregate Parse time:            0.012s
 Aggregate Bind time:             0.000s
-Aggregate Check time:            0.203s
-Aggregate Emit time:             0.004s
-Aggregate Changes compute time:  0.005s
-Aggregate Total time:            0.248s
+Aggregate Check time:            0.187s
+Aggregate Emit time:             0.005s
+Aggregate Changes compute time:  0.006s
+Aggregate Total time:            0.232s

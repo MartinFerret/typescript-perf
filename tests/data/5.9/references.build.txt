@@ -1,11 +1,11 @@
-7:51:41 PM - Projects in this build: 
+3:33:08 PM - Projects in this build: 
     * packages/core/tsconfig.json
     * packages/app/tsconfig.json
     * tsconfig.json
 
-7:51:41 PM - Project 'packages/core/tsconfig.json' is being forcibly rebuilt
+3:33:08 PM - Project 'packages/core/tsconfig.json' is being forcibly rebuilt
 
-7:51:41 PM - Building project '<ROOT>/tests/fixtures/references/packages/core/tsconfig.json'...
+3:33:08 PM - Building project '<ROOT>/tests/fixtures/references/packages/core/tsconfig.json'...
 
 Files:                         64
 Lines of Library:           51126
@@ -18,7 +18,7 @@ Identifiers:                45625
 Symbols:                    35639
 Types:                      16652
 Instantiations:              4762
-Memory used:               86211K
+Memory used:               87114K
 Assignability cache size:    4313
 Identity cache size:            0
 Subtype cache size:             0
@@ -28,16 +28,16 @@ Parse time:                 0.07s
 ResolveLibrary time:        0.01s
 Program time:               0.09s
 Bind time:                  0.04s
-Check time:                 0.24s
+Check time:                 0.23s
 transformTime time:         0.00s
 commentTime time:           0.00s
 I/O Write time:             0.00s
 printTime time:             0.01s
 Emit time:                  0.01s
-Total time:                 0.38s
-7:51:41 PM - Project 'packages/app/tsconfig.json' is being forcibly rebuilt
+Total time:                 0.36s
+3:33:08 PM - Project 'packages/app/tsconfig.json' is being forcibly rebuilt
 
-7:51:41 PM - Building project '<ROOT>/tests/fixtures/references/packages/app/tsconfig.json'...
+3:33:08 PM - Building project '<ROOT>/tests/fixtures/references/packages/app/tsconfig.json'...
 
 Files:                          65
 Lines of Library:            51126
@@ -50,7 +50,7 @@ Identifiers:                 45628
 Symbols:                     35648
 Types:                       16657
 Instantiations:               4762
-Memory used:               105981K
+Memory used:               110325K
 Assignability cache size:     4314
 Identity cache size:             0
 Subtype cache size:              0
@@ -61,13 +61,13 @@ ResolveModule time:          0.00s
 ResolveLibrary time:         0.00s
 Program time:                0.00s
 Bind time:                   0.00s
-Check time:                  0.23s
+Check time:                  0.21s
 transformTime time:          0.00s
 commentTime time:            0.00s
 I/O Write time:              0.00s
 printTime time:              0.00s
 Emit time:                   0.00s
-Total time:                  0.24s
+Total time:                  0.21s
 Projects in scope:                         3
 Projects built:                            2
 Aggregate Files:                         129
@@ -81,7 +81,7 @@ Aggregate Identifiers:                 91253
 Aggregate Symbols:                     71287
 Aggregate Types:                       33309
 Aggregate Instantiations:               9524
-Aggregate Memory used:               105981K
+Aggregate Memory used:               110325K
 Aggregate Assignability cache size:     8627
 Aggregate Identity cache size:             0
 Aggregate Subtype cache size:              0
@@ -89,9 +89,9 @@ Aggregate Strict subtype cache size:       8
 Aggregate I/O Read time:               0.00s
 Aggregate Parse time:                  0.07s
 Aggregate ResolveLibrary time:         0.01s
-Aggregate Program time:                0.10s
+Aggregate Program time:                0.09s
 Aggregate Bind time:                   0.04s
-Aggregate Check time:                  0.47s
+Aggregate Check time:                  0.44s
 Aggregate transformTime time:          0.00s
 Aggregate commentTime time:            0.00s
 Aggregate I/O Write time:              0.00s
@@ -100,4 +100,4 @@ Aggregate Emit time:                   0.01s
 Aggregate ResolveModule time:          0.00s
 Config file parsing time:              0.01s
 Up-to-date check time:                 0.00s
-Build time:                            0.67s
+Build time:                            0.62s

@@ -338,8 +338,9 @@ function renderTs7(r: Report): string[] {
     for (const d of t.diagnostics.added.slice(0, 10)) out.push(`  ${red("+")} ${d.split("\n")[0]}`);
     for (const d of t.diagnostics.removed.slice(0, 10)) out.push(`  ${green("−")} ${d.split("\n")[0]}`);
   }
+  for (const w of t.warnings ?? []) out.push("", ...wrapText(`${badge("WARNING", yellow)} ${w.replace(/^Warning: (.)/, (_m: string, c: string) => c.toUpperCase())}`, W() - 4, "    ").map((l, i) => (i === 0 ? `  ${l}` : l)));
   out.push("", title("Summary"));
-  for (const s of t.summary) out.push(...wrapText(`${cyan("•")} ${s}`, W() - 4, "    ").map((l, i) => (i === 0 ? `  ${l}` : l)));
+  for (const s of t.summary.filter((x) => !(t.warnings ?? []).includes(x))) out.push(...wrapText(`${cyan("•")} ${s}`, W() - 4, "    ").map((l, i) => (i === 0 ? `  ${l}` : l)));
   return out;
 }
 

@@ -25,69 +25,69 @@
     },
     "project": "tsconfig.json",
     "cwd": "<ROOT>/tests/fixtures/mapped-as",
-    "traceDir": "<TMP>/typescript-perf-trace-mGdiy6",
+    "traceDir": "<TMP>/typescript-perf-trace-XjtVdQ",
     "checkers": 1,
-    "totalCheckMs": 698.8,
+    "totalCheckMs": 638.5,
     "topFiles": [
       {
         "file": "src/listeners.ts",
-        "checkMs": 334.9
+        "checkMs": 311
       },
       {
         "file": "<ROOT>/node_modules/ts6/lib/lib.dom.d.ts",
-        "checkMs": 268.9
+        "checkMs": 243.7
       },
       {
         "file": "<ROOT>/node_modules/ts6/lib/lib.es5.d.ts",
-        "checkMs": 58.5
+        "checkMs": 50.9
       },
       {
         "file": "src/events.ts",
-        "checkMs": 11.5
-      },
-      {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.es2021.promise.d.ts",
-        "checkMs": 3
+        "checkMs": 11
       },
       {
         "file": "<ROOT>/node_modules/ts6/lib/lib.es2020.bigint.d.ts",
-        "checkMs": 2.1
-      },
-      {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.iterable.d.ts",
-        "checkMs": 1.9
+        "checkMs": 3.1
       },
       {
         "file": "src/paths.ts",
-        "checkMs": 1.9
+        "checkMs": 1.8
+      },
+      {
+        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.iterable.d.ts",
+        "checkMs": 1.7
       },
       {
         "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.generator.d.ts",
-        "checkMs": 1.4
-      },
-      {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.decorators.d.ts",
-        "checkMs": 1.4
-      },
-      {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.promise.d.ts",
         "checkMs": 1.3
       },
       {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.scripthost.d.ts",
+        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.promise.d.ts",
+        "checkMs": 1.2
+      },
+      {
+        "file": "<ROOT>/node_modules/ts6/lib/lib.decorators.d.ts",
         "checkMs": 1.2
       },
       {
         "file": "src/config.ts",
-        "checkMs": 1.1
+        "checkMs": 1.2
       },
       {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.core.d.ts",
-        "checkMs": 0.8
+        "file": "<ROOT>/node_modules/ts6/lib/lib.scripthost.d.ts",
+        "checkMs": 1.1
       },
       {
         "file": "<ROOT>/node_modules/ts6/lib/lib.es2020.intl.d.ts",
         "checkMs": 0.8
+      },
+      {
+        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.core.d.ts",
+        "checkMs": 0.7
+      },
+      {
+        "file": "<ROOT>/node_modules/ts6/lib/lib.es2015.collection.d.ts",
+        "checkMs": 0.6
       }
     ],
     "topExpressions": [
@@ -95,103 +95,103 @@
         "file": "src/listeners.ts",
         "line": 3,
         "column": 1,
-        "checkMs": 32.4,
+        "checkMs": 29.4,
         "kind": "checkExpression"
       },
       {
         "file": "src/listeners.ts",
-        "line": 209,
+        "line": 5,
         "column": 1,
-        "checkMs": 1,
+        "checkMs": 1.1,
         "kind": "checkExpression"
       },
       {
         "file": "src/listeners.ts",
-        "line": 52,
-        "column": 1,
-        "checkMs": 0.9,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 355,
-        "column": 1,
-        "checkMs": 0.9,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 7,
+        "line": 85,
         "column": 1,
         "checkMs": 0.8,
         "kind": "checkExpression"
       },
       {
-        "file": "<ROOT>/node_modules/ts6/lib/lib.es5.d.ts",
-        "line": 24,
-        "column": 13,
+        "file": "src/listeners.ts",
+        "line": 208,
+        "column": 1,
         "checkMs": 0.8,
-        "kind": "checkVariableDeclaration"
+        "kind": "checkExpression"
       },
       {
         "file": "src/listeners.ts",
-        "line": 322,
+        "line": 332,
         "column": 1,
-        "checkMs": 0.7,
+        "checkMs": 0.8,
         "kind": "checkExpression"
       },
       {
         "file": "src/listeners.ts",
-        "line": 209,
-        "column": 36,
-        "checkMs": 0.7,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 177,
-        "column": 1,
-        "checkMs": 0.7,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 83,
-        "column": 1,
-        "checkMs": 0.7,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 146,
-        "column": 1,
-        "checkMs": 0.7,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 52,
-        "column": 36,
-        "checkMs": 0.7,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 20,
-        "column": 1,
-        "checkMs": 0.7,
-        "kind": "checkExpression"
-      },
-      {
-        "file": "src/listeners.ts",
-        "line": 257,
+        "line": 69,
         "column": 1,
         "checkMs": 0.6,
         "kind": "checkExpression"
       },
       {
         "file": "src/listeners.ts",
-        "line": 241,
+        "line": 19,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 52,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 469,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 173,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 36,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 434,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 190,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 296,
+        "column": 1,
+        "checkMs": 0.6,
+        "kind": "checkExpression"
+      },
+      {
+        "file": "src/listeners.ts",
+        "line": 366,
         "column": 1,
         "checkMs": 0.6,
         "kind": "checkExpression"
@@ -324,14 +324,14 @@
       {
         "kind": "pattern",
         "pattern": "mapped-type-as-remap",
-        "what": "Mapped type SettingsEvents remaps its keys with `as`, and the files that use it take 48% of the check time",
+        "what": "Mapped type SettingsEvents remaps its keys with `as`, and the files that use it take 49% of the check time",
         "where": {
           "file": "src/events.ts",
           "line": 5
         },
         "evidence": [
           "482 types created from SettingsEvents (trace types)",
-          "334.9 ms checking src/listeners.ts, which import src/events.ts (trace)",
+          "311 ms checking src/listeners.ts, which import src/events.ts (trace)",
           "Measured in the Lab: https://martinferret.github.io/typescript-performance-lab/experiments/001-typed-events/"
         ],
         "why": "To resolve SettingsEvents[E] through an `as` clause, the checker has to map each event name back to its source key, at every call site.",
@@ -342,108 +342,108 @@
     "items": [
       {
         "kind": "file",
-        "what": "Checking src/listeners.ts takes 334.9 ms",
+        "what": "Checking src/listeners.ts takes 311 ms",
         "where": {
           "file": "src/listeners.ts"
         },
         "evidence": [
-          "334.9 ms in checkSourceFile, 47.9% of check time (trace)"
+          "311 ms in checkSourceFile, 48.7% of check time (trace)"
         ]
       },
       {
         "kind": "file",
-        "what": "Checking <ROOT>/node_modules/ts6/lib/lib.dom.d.ts takes 268.9 ms",
+        "what": "Checking <ROOT>/node_modules/ts6/lib/lib.dom.d.ts takes 243.7 ms",
         "where": {
           "file": "<ROOT>/node_modules/ts6/lib/lib.dom.d.ts"
         },
         "evidence": [
-          "268.9 ms in checkSourceFile, 38.5% of check time (trace)"
+          "243.7 ms in checkSourceFile, 38.2% of check time (trace)"
         ]
       },
       {
         "kind": "file",
-        "what": "Checking <ROOT>/node_modules/ts6/lib/lib.es5.d.ts takes 58.5 ms",
+        "what": "Checking <ROOT>/node_modules/ts6/lib/lib.es5.d.ts takes 50.9 ms",
         "where": {
           "file": "<ROOT>/node_modules/ts6/lib/lib.es5.d.ts"
         },
         "evidence": [
-          "58.5 ms in checkSourceFile, 8.4% of check time (trace)"
+          "50.9 ms in checkSourceFile, 8% of check time (trace)"
         ]
       },
       {
         "kind": "file",
-        "what": "Checking src/events.ts takes 11.5 ms",
+        "what": "Checking src/events.ts takes 11 ms",
         "where": {
           "file": "src/events.ts"
         },
         "evidence": [
-          "11.5 ms in checkSourceFile, 1.6% of check time (trace)"
+          "11 ms in checkSourceFile, 1.7% of check time (trace)"
         ]
       },
       {
         "kind": "file",
-        "what": "Checking <ROOT>/node_modules/ts6/lib/lib.es2021.promise.d.ts takes 3 ms",
+        "what": "Checking <ROOT>/node_modules/ts6/lib/lib.es2020.bigint.d.ts takes 3.1 ms",
         "where": {
-          "file": "<ROOT>/node_modules/ts6/lib/lib.es2021.promise.d.ts"
+          "file": "<ROOT>/node_modules/ts6/lib/lib.es2020.bigint.d.ts"
         },
         "evidence": [
-          "3 ms in checkSourceFile, 0.4% of check time (trace)"
+          "3.1 ms in checkSourceFile, 0.5% of check time (trace)"
         ]
       },
       {
         "kind": "expression",
-        "what": "Expression at src/listeners.ts:3 takes 32.4 ms",
+        "what": "Expression at src/listeners.ts:3 takes 29.4 ms",
         "where": {
           "file": "src/listeners.ts",
           "line": 3,
           "column": 1
         },
         "evidence": [
-          "32.4 ms in checkExpression (trace)"
+          "29.4 ms in checkExpression (trace)"
         ]
       },
       {
         "kind": "expression",
-        "what": "Expression at src/listeners.ts:209 takes 1 ms",
+        "what": "Expression at src/listeners.ts:5 takes 1.1 ms",
         "where": {
           "file": "src/listeners.ts",
-          "line": 209,
+          "line": 5,
           "column": 1
         },
         "evidence": [
-          "1 ms in checkExpression (trace)"
+          "1.1 ms in checkExpression (trace)"
         ]
       },
       {
         "kind": "expression",
-        "what": "Expression at src/listeners.ts:52 takes 0.9 ms",
+        "what": "Expression at src/listeners.ts:85 takes 0.8 ms",
         "where": {
           "file": "src/listeners.ts",
-          "line": 52,
+          "line": 85,
           "column": 1
         },
         "evidence": [
-          "0.9 ms in checkExpression (trace)"
+          "0.8 ms in checkExpression (trace)"
         ]
       },
       {
         "kind": "expression",
-        "what": "Expression at src/listeners.ts:355 takes 0.9 ms",
+        "what": "Expression at src/listeners.ts:208 takes 0.8 ms",
         "where": {
           "file": "src/listeners.ts",
-          "line": 355,
+          "line": 208,
           "column": 1
         },
         "evidence": [
-          "0.9 ms in checkExpression (trace)"
+          "0.8 ms in checkExpression (trace)"
         ]
       },
       {
         "kind": "expression",
-        "what": "Expression at src/listeners.ts:7 takes 0.8 ms",
+        "what": "Expression at src/listeners.ts:332 takes 0.8 ms",
         "where": {
           "file": "src/listeners.ts",
-          "line": 7,
+          "line": 332,
           "column": 1
         },
         "evidence": [
@@ -541,14 +541,14 @@
       {
         "kind": "pattern",
         "pattern": "mapped-type-as-remap",
-        "what": "Mapped type SettingsEvents remaps its keys with `as`, and the files that use it take 48% of the check time",
+        "what": "Mapped type SettingsEvents remaps its keys with `as`, and the files that use it take 49% of the check time",
         "where": {
           "file": "src/events.ts",
           "line": 5
         },
         "evidence": [
           "482 types created from SettingsEvents (trace types)",
-          "334.9 ms checking src/listeners.ts, which import src/events.ts (trace)",
+          "311 ms checking src/listeners.ts, which import src/events.ts (trace)",
           "Measured in the Lab: https://martinferret.github.io/typescript-performance-lab/experiments/001-typed-events/"
         ],
         "why": "To resolve SettingsEvents[E] through an `as` clause, the checker has to map each event name back to its source key, at every call site.",
@@ -557,7 +557,7 @@
       }
     ],
     "perfetto": {
-      "file": "<TMP>/typescript-perf-trace-mGdiy6/trace.json",
+      "file": "<TMP>/typescript-perf-trace-XjtVdQ/trace.json",
       "url": "https://ui.perfetto.dev"
     }
   }

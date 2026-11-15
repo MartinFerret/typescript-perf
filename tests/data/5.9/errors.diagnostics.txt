@@ -12,7 +12,7 @@ Identifiers:                46626
 Symbols:                    37106
 Types:                      17669
 Instantiations:              4764
-Memory used:               94855K
+Memory used:               95563K
 Assignability cache size:    4323
 Identity cache size:            0
 Subtype cache size:             0
@@ -22,8 +22,8 @@ Parse time:                 0.08s
 ResolveModule time:         0.00s
 ResolveLibrary time:        0.01s
 Program time:               0.10s
-Bind time:                  0.04s
+Bind time:                  0.05s
 Check time:                 0.25s
 printTime time:             0.00s
 Emit time:                  0.00s
-Total time:                 0.39s
+Total time:                 0.40s

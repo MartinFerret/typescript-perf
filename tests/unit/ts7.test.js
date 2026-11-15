@@ -3,6 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parallelismSummary } from "../../dist/ts7.js";
 import { stat } from "../../dist/stats.js";
+import { readFileSync } from "node:fs";
+import { spreadWarnings } from "../../dist/ts7.js";
+import { renderMarkdown } from "../../dist/markdown.js";
+import { renderHtml } from "../../dist/html.js";
+import { renderText } from "../../dist/report.js";
+import { setColor } from "../../dist/color.js";
 
 const base = { from: stat([2100, 2130, 2150]), fromVersion: "6.0.3" };
 
@@ -33,4 +39,49 @@ test("a --checkers value clearly faster than the default is reported with its nu
 test("a --checkers value within the noise of the default is not reported", () => {
   const lines = parallelismSummary({ ...base, to: stat([240, 242, 250]), single: stat([600, 610, 620]), checkers: [{ value: 8, checkTimeMs: stat([238, 241, 246]) }], cpus: 12 });
   assert.equal(lines.length, 1);
+});
+
+
+
+test("dispersed runs: a warning names the condition, its spread, and what to do", () => {
+  // The 2-CPU case: TS 7 default with checkTimeSpreadPct = 40.91.
+  const w = spreadWarnings([
+    { label: "TypeScript 6.0.3", checkTimeMs: stat([2100, 2120, 2150]) },
+    { label: "TypeScript 7.0.2 (default)", checkTimeMs: stat([200, 220, 290]) },
+  ]);
+  assert.equal(w.length, 1);
+  assert.match(w[0], /TypeScript 7\.0\.2 \(default\) are spread by 40\.91%/);
+  assert.match(w[0], /200 ms to 290 ms over 3 runs, above the 10% threshold/);
+  assert.match(w[0], /--runs 10/);
+  assert.match(w[0], /close other applications/);
+});
+
+test("the warning suggests more runs than were made", () => {
+  const ten = [200, 205, 210, 215, 220, 225, 230, 240, 260, 290];
+  const [w] = spreadWarnings([{ label: "x", checkTimeMs: stat(ten) }]);
+  assert.match(w, /over 10 runs/);
+  assert.match(w, /--runs 20/);
+  assert.doesNotMatch(w, /--runs 10\b/);
+});
+
+test("stable runs: no warning, and exactly 10% is not above the threshold", () => {
+  assert.deepEqual(spreadWarnings([{ label: "TypeScript 7.0.2 (default)", checkTimeMs: stat([240, 242, 245]) }]), []);
+  assert.deepEqual(spreadWarnings([{ label: "x", checkTimeMs: stat([95, 100, 105]) }]), [], "10% spread is at the threshold");
+  assert.equal(spreadWarnings([{ label: "x", checkTimeMs: stat([95, 100, 106]) }]).length, 1);
+  assert.deepEqual(spreadWarnings([{ label: "x", checkTimeMs: stat([100]) }]), [], "a single run has no spread to judge");
+});
+
+test("the warning reaches JSON, Markdown, HTML and the terminal", () => {
+  const r = JSON.parse(readFileSync(new URL("../data/reports/ts7.mapped-as.json", import.meta.url), "utf8"));
+  const w = spreadWarnings([{ label: "TypeScript 7.0.2 (default)", checkTimeMs: stat([200, 220, 290]) }]);
+  r.ts7.warnings = w;
+  r.ts7.summary.push(...w);
+  const md = renderMarkdown(r);
+  assert.match(md, /> \[!WARNING\]/);
+  assert.match(md, /^> - Check times of TypeScript 7\.0\.2 \(default\) are spread by 40\.91%/m, "one list item per warning, so GitHub keeps them apart");
+  assert.match(md, /spread by 40\.91%/);
+  assert.match(md, /\| Condition \| Check time \|/, "ts7 Markdown has its table");
+  assert.match(renderHtml(r), /Noisy measurements[\s\S]*spread by 40\.91%/);
+  setColor(false);
+  assert.match(renderText(r), /\[WARNING\] Check times of TypeScript 7\.0\.2 \(default\) are spread by 40\.91%/);
 });

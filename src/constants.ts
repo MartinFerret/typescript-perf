@@ -38,3 +38,9 @@ export const TS7_COUNTER_TOLERANCE_PCT = 1;
  * start working around it (skipping CI checks, waiting on the editor).
  */
 export const SPEED = { fastMs: 2000, slowMs: 10000 } as const;
+
+/**
+ * Check-time spread (max − min, in percent of the median) above which a measured
+ * condition is flagged: its median is then less reliable. Documented in the README.
+ */
+export const NOISE_WARN_PCT = 10;

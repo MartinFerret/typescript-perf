@@ -353,6 +353,10 @@ is 1% there. Check time depends on the runner, so give it a generous margin or l
 
 - **Median, range and noise.** Each number is the median of N runs after a discarded warm-up run. The range is the
   min and max over those runs. A difference counts only when it is larger than the range on both sides.
+- **Noise warning.** The spread of a condition is (max − min) / median of its check times. Above **10%**, `ts7`
+  warns, naming the condition and its spread, in every output (terminal, JSON `ts7.warnings`, Markdown, HTML): its
+  median is then less reliable. Run more times (it suggests `--runs 10`, or twice the runs already made) and close
+  other applications.
 - **Check time** comes from the compiler's own `--extendedDiagnostics`. TypeScript 5/6 print it in 10 ms steps. On
   TypeScript 7 it is wall time while several checkers run in parallel, so trace times, summed over checkers, can be
   larger than the check time.
