@@ -3,7 +3,7 @@
 All notable changes to typescript-perf. The JSON output follows its own schema version (`typescript-perf/v1`, see
 [docs/schema.md](docs/schema.md)).
 
-## [0.2.1] - unreleased
+## [0.2.1] - 2026-11-15
 
 ### Fixed
 

@@ -304,7 +304,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: MartinFerret/typescript-perf@v0.2.0
+      - uses: MartinFerret/typescript-perf@v0.2.1
         with:
           fail-on: instantiations:5%
 ```
