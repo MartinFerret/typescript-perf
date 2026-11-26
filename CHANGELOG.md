@@ -3,6 +3,17 @@
 All notable changes to typescript-perf. The JSON output follows its own schema version (`typescript-perf/v1`, see
 [docs/schema.md](docs/schema.md)).
 
+## Unreleased
+
+### Fixed
+
+- `why` exited with code 0 and an empty or partial report when the traced compile ran out of memory. The compiler
+  writes `trace.json` while it checks and the types files at the end, so the unfinished trace could still be read:
+  on a large project the report had no files at all with Node's default heap, and files but no type counts with a
+  larger one. `why` (and the trace step of `compare --why`) now stops with an error and exit code 2 when the compiler
+  ran out of memory (Node's heap limit, the Go runtime, or a kill signal), when a trace file is not terminated, or
+  when a types file is missing.
+
 ## [0.2.1] - 2026-11-15
 
 ### Fixed
