@@ -11,6 +11,7 @@ import {
   declarationText,
   duplicateFromAnalyzeTrace,
   generateTrace,
+  incompleteTrace,
   runAnalyzeTrace,
   summarizeTrace,
   summarizeTypes,
@@ -44,9 +45,10 @@ export async function traceProject(o: {
   o.onProgress?.("generating a trace");
   const res = await generateTrace({ compiler: o.compiler, cwd: o.cwd, project: o.project, config, dir, build: isSolution(config) });
   const files = traceFiles(dir);
-  if (!files.tracePaths.length) {
+  const incomplete = incompleteTrace(files, res);
+  if (incomplete) {
     rmSync(dir, { recursive: true, force: true });
-    throw compilerFailure("The compiler wrote no trace", res);
+    throw compilerFailure(incomplete, res);
   }
   o.onProgress?.("reading the trace");
   const summary = await summarizeTrace(files.tracePaths, o.cwd);

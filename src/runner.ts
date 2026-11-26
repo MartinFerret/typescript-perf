@@ -72,13 +72,25 @@ function spawnCollect(cmd: string, argv: string[], o: RunOptions): Promise<RunRe
   });
 }
 
+/** TypeScript 5/6 run on Node: V8 prints one of these when the heap limit is reached. */
+const hitNodeHeapLimit = (output: string): boolean => /JavaScript heap out of memory|Reached heap limit/i.test(output);
+
+/**
+ * Whether a compiler run ended because it ran out of memory: Node's heap limit (TypeScript 5/6),
+ * the Go runtime failing to allocate (TypeScript 7), or the process being killed by a signal,
+ * which is what the operating system does to a process that exhausts memory.
+ */
+export function ranOutOfMemory(r: Pick<RunResult, "output" | "code">): boolean {
+  return hitNodeHeapLimit(r.output) || /fatal error: runtime: out of memory|cannot allocate memory/i.test(r.output) || r.code === null;
+}
+
 /**
  * A readable error for a compiler run that produced nothing usable. Out-of-memory
  * crashes get the fix (a larger Node heap through NODE_OPTIONS, which typescript-perf
  * passes on): typescript-perf never raises the heap itself, so it measures what your tsc does.
  */
 export function compilerFailure(what: string, r: Pick<RunResult, "output" | "code">): Error {
-  if (/JavaScript heap out of memory|Reached heap limit/i.test(r.output)) {
+  if (hitNodeHeapLimit(r.output)) {
     return new Error(
       `${what}: the compiler ran out of memory (it hit Node's heap limit).\n` +
         `Run with a larger heap, as your own tsc needs it too, e.g.:\n  NODE_OPTIONS=--max-old-space-size=8192 npx typescript-perf ...`,

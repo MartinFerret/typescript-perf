@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync, readSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { run } from "./runner.js";
+import { ranOutOfMemory, run } from "./runner.js";
 import { streamJsonArray } from "./stream-json.js";
 import type { CompilerInfo, DuplicatePackage, ExpressionTime, FileTime, InstantiationHotSpot } from "./types.js";
 import type { EffectiveConfig } from "./detect.js";
@@ -47,6 +47,44 @@ export function traceFiles(dir: string): { tracePaths: string[]; typeSources: Ty
     .filter((n) => /^types(\.\d+)?\.json$/.test(n))
     .map((n, i) => ({ typesPath: path.join(dir, n), checker: i }));
   return { tracePaths, typeSources };
+}
+
+/**
+ * Why the files of a traced compile cannot be analyzed, or undefined when they can.
+ * The compiler writes trace.json while it checks and the types files at the very end, so a
+ * compile that ran out of memory leaves a trace that looks usable but stops early and has
+ * no types. Analyzing it would report partial numbers as if they were complete.
+ */
+export function incompleteTrace(
+  files: { tracePaths: string[]; typeSources: { typesPath: string }[] },
+  res: { output: string; code: number | null },
+): string | undefined {
+  if (!files.tracePaths.length) return "The compiler wrote no trace";
+  if (ranOutOfMemory(res)) return "The trace is incomplete";
+  const unfinished = files.tracePaths.find((p) => !endsWith(p, "]"));
+  if (unfinished) return `The trace is incomplete (${path.basename(unfinished)} is not terminated)`;
+  const missing = files.typeSources.find((t) => !existsSync(t.typesPath));
+  if (!files.typeSources.length || missing) {
+    return `The trace is incomplete (${missing ? `${path.basename(missing.typesPath)} is missing` : "the compiler wrote no types file"})`;
+  }
+  return undefined;
+}
+
+/** Whether the last non-blank character of a file is `char`, read from the end. */
+function endsWith(file: string, char: string): boolean {
+  let fd: number | undefined;
+  try {
+    fd = openSync(file, "r");
+    const size = fstatSync(fd).size;
+    const length = Math.min(size, 64);
+    const buf = Buffer.alloc(length);
+    readSync(fd, buf, 0, length, size - length);
+    return buf.toString("utf8").trimEnd().endsWith(char);
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
 }
 
 const CHECK_EVENTS = new Set(["checkExpression", "checkVariableDeclaration", "checkDeferredNode", "checkSourceFile"]);

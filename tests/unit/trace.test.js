@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { summarizeTrace } from "../../dist/trace.js";
+import { incompleteTrace, summarizeTrace } from "../../dist/trace.js";
 
 const withTrace = async (events, fn) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "typescript-perf-test-"));
@@ -48,3 +48,45 @@ test("depth-limit events are attributed to the type they name", () =>
       assert.deepEqual([...s.depthLimitByType].sort(), [["0:42", 2], ["0:7", 1]]);
     },
   ));
+
+const withTraceDir = (files, fn) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "typescript-perf-test-"));
+  for (const [name, text] of Object.entries(files)) writeFileSync(path.join(dir, name), text);
+  const at = (name) => path.join(dir, name);
+  try {
+    return fn(at);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+const ok = { output: "", code: 0 };
+
+test("a finished trace with its types file is complete, whatever the compiler's exit code", () =>
+  withTraceDir({ "trace.json": "[\n{}\n]\n", "types.json": "[]" }, (at) => {
+    const files = { tracePaths: [at("trace.json")], typeSources: [{ typesPath: at("types.json") }] };
+    assert.equal(incompleteTrace(files, ok), undefined);
+    assert.equal(incompleteTrace(files, { output: "a.ts(1,1): error TS2322: ...", code: 2 }), undefined);
+  }));
+
+test("a compile that hit Node's heap limit leaves an incomplete trace, even when trace.json exists", () =>
+  withTraceDir({ "trace.json": "[\n{}" }, (at) => {
+    const files = { tracePaths: [at("trace.json")], typeSources: [] };
+    const oom = { output: "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory", code: 134 };
+    assert.match(incompleteTrace(files, oom), /incomplete/);
+  }));
+
+test("a compiler killed by a signal, or a Go runtime out of memory, leaves an incomplete trace", () =>
+  withTraceDir({ "trace.json": "[\n{}\n]\n", "types.json": "[]" }, (at) => {
+    const files = { tracePaths: [at("trace.json")], typeSources: [{ typesPath: at("types.json") }] };
+    assert.match(incompleteTrace(files, { output: "", code: null }), /incomplete/);
+    assert.match(incompleteTrace(files, { output: "fatal error: runtime: out of memory", code: 2 }), /incomplete/);
+  }));
+
+test("a trace that is not terminated, or has no types file, is incomplete", () =>
+  withTraceDir({ "trace.json": "[\n{}\n]\n", "cut.json": "[\n{},\n{\"pid\":1", "types.json": "[]" }, (at) => {
+    const types = [{ typesPath: at("types.json") }];
+    assert.match(incompleteTrace({ tracePaths: [at("cut.json")], typeSources: types }, ok), /cut\.json is not terminated/);
+    assert.match(incompleteTrace({ tracePaths: [at("trace.json")], typeSources: [] }, ok), /no types file/);
+    assert.match(incompleteTrace({ tracePaths: [at("trace.json")], typeSources: [{ typesPath: at("types_1.json") }] }, ok), /types_1\.json is missing/);
+    assert.equal(incompleteTrace({ tracePaths: [], typeSources: [] }, ok), "The compiler wrote no trace");
+  }));
