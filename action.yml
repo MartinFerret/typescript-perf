@@ -1,5 +1,5 @@
 name: typescript-perf
-description: Measure what your TypeScript types cost on each pull request, against the base branch and your budget.
+description: Catch type-checking cost regressions on each pull request, against the base branch and your budget.
 author: Martin Ferret
 branding:
   icon: activity
@@ -13,14 +13,16 @@ inputs:
     description: Directory of the project (where tsconfig.json and node_modules are).
     default: .
   runs:
-    description: Measured runs per side. More runs, tighter numbers, longer job.
+    description: Measured runs per snapshot. Counters need one; more runs give tighter timings.
     default: "3"
   base:
-    description: Git ref to compare with. Default, the pull request's base branch.
+    description: Git ref to compare with. Default, the pull request's base commit.
     default: ""
   fail-on:
-    description: Fail when a metric grows more than this, e.g. "instantiations:5%,checkTimeMs:15%". Empty, never fail on the comparison.
-    default: ""
+    description: >-
+      Limits on the growth of a metric, e.g. "instantiations:5%,instantiations:+2000". metric:N% is relative to the
+      base, metric:+N is absolute; with both, the metric fails only above both. "none" never fails on the comparison.
+    default: "types:5%,types:+500,instantiations:5%,instantiations:+2000"
   fail-on-budget:
     description: Fail the job when typescript-perf.config.ts has a budget and it is exceeded.
     default: "true"
@@ -28,60 +30,92 @@ inputs:
     description: Post (and update) one comment on the pull request with the results.
     default: "true"
   why:
-    description: Attribute instantiation changes to declarations (one trace per side; slower).
+    description: Record the types created per declaration, and show which declarations changed (one more compile per snapshot).
     default: "false"
+  tsc:
+    description: Compiler to measure with, relative to working-directory (e.g. node_modules/@typescript/native-preview/bin/tsgo.js). Default, the project's own TypeScript.
+    default: ""
+  cache:
+    description: Keep snapshots in the Actions cache, so a base commit is measured once. Without a usable cache the base is measured in the job.
+    default: "true"
   version:
     description: typescript-perf version to run.
-    default: "0.2.1"
+    default: "0.3.0"
   github-token:
     description: Token used to post the comment. Needs pull-requests write.
     default: ${{ github.token }}
 
 outputs:
   report:
-    description: Path to the JSON report (schema typescript-perf/v1).
+    description: Path to the JSON report (schema typescript-perf/v1). The comparison on pull requests, the snapshot otherwise.
     value: ${{ steps.run.outputs.report }}
   failed:
-    description: '"true" when --fail-on or the budget failed.'
+    description: '"true" when a fail-on limit or the budget failed.'
     value: ${{ steps.run.outputs.failed }}
+  base-source:
+    description: '"cache" when the base snapshot came from the cache, "worktree" when it was measured in this job, "none" outside pull requests.'
+    value: ${{ steps.run.outputs.base-source }}
 
 runs:
   using: composite
   steps:
-    - name: Fetch the base ref
+    - name: Plan
+      id: plan
       shell: bash
-      working-directory: ${{ inputs.working-directory }}
       env:
-        BASE: ${{ inputs.base || github.base_ref }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        BASE_INPUT: ${{ inputs.base }}
+        HEAD_SHA: ${{ github.sha }}
+        PROJECT: ${{ inputs.project }}
+        WORKDIR: ${{ inputs.working-directory }}
+        WHY: ${{ inputs.why }}
+        TSC: ${{ inputs.tsc }}
+        OS: ${{ runner.os }}
+        ARCH: ${{ runner.arch }}
       run: |
-        if [ -z "$BASE" ]; then echo "::error::typescript-perf: no base ref (set the 'base' input outside pull requests)"; exit 2; fi
-        git fetch --no-tags --depth=1 origin "$BASE"
+        # Pull requests (or an explicit base) compare; any other event only records a snapshot for later pull requests.
+        if [ -n "$BASE_INPUT" ] || [ -n "$PR_BASE_SHA" ]; then mode=pr; else mode=snapshot; fi
+        if [ -n "$BASE_INPUT" ]; then sha=""; else sha="$PR_BASE_SHA"; fi
+        [ "$mode" = "snapshot" ] && sha="$HEAD_SHA"
+        what=$(printf '%s\n%s\n%s\n%s' "$WORKDIR" "$PROJECT" "$WHY" "$TSC" | git hash-object --stdin | cut -c1-12)
+        {
+          echo "mode=$mode"
+          echo "base-sha=$([ "$mode" = "pr" ] && echo "$sha")"
+          echo "key=$([ -n "$sha" ] && echo "typescript-perf-v1-$OS-$ARCH-$what-$sha")"
+        } >> "$GITHUB_OUTPUT"
 
-    - name: Compare with the base branch
+    - name: Restore the base snapshot
+      if: inputs.cache == 'true' && steps.plan.outputs.mode == 'pr' && steps.plan.outputs.key != ''
+      uses: actions/cache/restore@v4
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/typescript-perf/cache
+        key: ${{ steps.plan.outputs.key }}
+
+    - name: Measure and compare
       id: run
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        BASE: ${{ inputs.base || github.base_ref }}
+        MODE: ${{ steps.plan.outputs.mode }}
+        BASE_SHA: ${{ steps.plan.outputs.base-sha }}
+        BASE_REF: ${{ inputs.base }}
         PROJECT: ${{ inputs.project }}
         RUNS: ${{ inputs.runs }}
         FAIL_ON: ${{ inputs.fail-on }}
         WHY: ${{ inputs.why }}
+        TSC: ${{ inputs.tsc }}
         VERSION: ${{ inputs.version }}
         OUT: ${{ runner.temp }}/typescript-perf
-      run: |
-        mkdir -p "$OUT"
-        args=(compare "origin/$BASE" --project "$PROJECT" --runs "$RUNS")
-        [ -n "$FAIL_ON" ] && args+=(--fail-on "$FAIL_ON")
-        [ "$WHY" = "true" ] && args+=(--why)
-        set +e
-        npx --yes "typescript-perf@$VERSION" "${args[@]}" --markdown --json-file "$OUT/report.json" > "$OUT/comment.md"
-        code=$?
-        set -e
-        if [ "$code" -ge 2 ] || [ ! -s "$OUT/report.json" ]; then echo "::error::typescript-perf failed (exit $code)"; cat "$OUT/comment.md"; exit 2; fi
-        echo "report=$OUT/report.json" >> "$GITHUB_OUTPUT"
-        echo "failed=$([ "$code" = 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-        cat "$OUT/comment.md" >> "$GITHUB_STEP_SUMMARY"
+      run: bash "$GITHUB_ACTION_PATH/action/measure.sh"
+
+    - name: Save the snapshot
+      if: inputs.cache == 'true' && steps.plan.outputs.key != '' && steps.run.outputs.save-cache == 'true'
+      uses: actions/cache/save@v4
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/typescript-perf/cache
+        key: ${{ steps.plan.outputs.key }}
 
     - name: Comment on the pull request
       if: inputs.comment == 'true' && github.event.pull_request.number
@@ -91,20 +125,16 @@ runs:
         PR: ${{ github.event.pull_request.number }}
         REPO: ${{ github.repository }}
         BODY_FILE: ${{ runner.temp }}/typescript-perf/comment.md
-      run: |
-        # One sticky comment, found by its <!-- typescript-perf --> marker.
-        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- typescript-perf -->")) | .id' | head -n1)
-        if [ -n "$id" ]; then
-          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$BODY_FILE" > /dev/null
-        else
-          gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$BODY_FILE" > /dev/null
-        fi
+      run: bash "$GITHUB_ACTION_PATH/action/comment.sh"
 
     - name: Upload the report
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: typescript-perf-report
-        path: ${{ runner.temp }}/typescript-perf/
+        path: |
+          ${{ runner.temp }}/typescript-perf/*.json
+          ${{ runner.temp }}/typescript-perf/comment.md
         if-no-files-found: ignore
 
     - name: Outcome
@@ -112,10 +142,5 @@ runs:
       env:
         FAILED: ${{ steps.run.outputs.failed }}
         FAIL_ON_BUDGET: ${{ inputs.fail-on-budget }}
-        FAIL_ON: ${{ inputs.fail-on }}
         REPORT: ${{ steps.run.outputs.report }}
-      run: |
-        if [ "$FAILED" != "true" ]; then exit 0; fi
-        budget=$(node -e 'const r=require(process.env.REPORT);process.stdout.write(String(r.comparison.failures.length===0&&r.budget&&!r.budget.passed))')
-        if [ "$budget" = "true" ] && [ "$FAIL_ON_BUDGET" != "true" ]; then echo "typescript-perf: budget exceeded (not failing: fail-on-budget is false)"; exit 0; fi
-        echo "::error::typescript-perf: see the report"; exit 1
+      run: bash "$GITHUB_ACTION_PATH/action/outcome.sh"
