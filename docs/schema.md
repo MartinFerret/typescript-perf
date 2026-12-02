@@ -13,9 +13,10 @@ bumps the schema to `typescript-perf/v2`. Check `schema` before reading anything
 |---|---|---|
 | `schema` | `"typescript-perf/v1"` | |
 | `tool` | `{ name: "typescript-perf", version }` | |
-| `command` | `"analyze" \| "why" \| "compare" \| "budget" \| "ts7"` | `analyze` is plain `typescript-perf` |
+| `command` | `"analyze" \| "why" \| "compare" \| "budget" \| "ts7" \| "snapshot"` | `analyze` is plain `typescript-perf` |
 | `environment` | `{ node, platform, arch, cpus, cpuModel, memoryGB, ci }` | timings only compare on the same machine |
-| `measurement` | Measurement | `analyze`, `budget --init` |
+| `measurement` | Measurement | `analyze`, `budget --init`, `snapshot` |
+| `snapshot` | Snapshot | `snapshot`: where and when `measurement` was taken |
 | `findings` | Finding[] | `analyze` (absent with `--no-findings`) |
 | `checks` | Check[] | `analyze`: every check that ran, `{ id, status: "passed" \| "finding" \| "not-applicable", detail }` |
 | `why` | WhyReport | `why` |
@@ -36,7 +37,7 @@ anything else. typescript-perf compares **medians**, and calls a difference real
 | `project`, `cwd` | tsconfig (relative to `cwd`) |
 | `mode` | `"project"` (`tsc -p`) or `"build"` (`tsc -b`, for project references) |
 | `runs`, `warmup`, `flags` | how it was measured. `flags` are extra compiler flags, e.g. `["--skipLibCheck"]` while verifying |
-| `total` | `{ project, checkTimeMs, totalTimeMs?, memoryMB?, files?, lines?, types?, instantiations? }` (Stats, except `lines`) |
+| `total` | `{ project, checkTimeMs, totalTimeMs?, memoryMB?, files?, lines?, types?, instantiations?, symbols? }` (Stats, except `lines`) |
 | `projects` | per referenced project, in build order (build mode only) |
 | `stability` | `{ counters: "identical" \| "varies", counterSpreadPct, checkTimeSpreadPct }` |
 | `diagnostics` | the compiler's errors exactly as printed with `--pretty false`, sorted |
@@ -79,12 +80,43 @@ declaration), `duplicates`, `patterns` (proven patterns, each with `pattern`, `w
 
 The trace is deleted after the analysis unless `--open` is given.
 
+## Snapshot
+
+Written by `typescript-perf snapshot --out <file>`: the envelope, a `measurement`, and `snapshot`.
+
+| Field | |
+|---|---|
+| `sha` | the commit that was measured (absent outside a git repository) |
+| `ref` | the git ref given with `--ref` (absent: the working tree) |
+| `dirty` | `true` when the working tree had uncommitted changes |
+| `session` | an opaque id of the machine and CI run. Two snapshots with the same `session` were measured side by side: only then are their timings compared |
+| `takenAt` | ISO date |
+| `declarations` | with `--why`: `{ name, file, line, count }[]`, the types created per declaration, largest first, at most 500 |
+| `declarationsCutoff` | set when the list was cut: every declaration left out created at most this many types |
+
 ## Comparison
 
-`baseRef`, `baseSha`, `headSha`, `compiler`, `runs`, `base` and `head` (Measurements from interleaved runs),
-`deltas` (`{ metric, base, head, delta, deltaPct, noise: { base, head }, withinNoise }`), `attribution` (with `--why`:
-`{ name, file, line, base, head, delta }` instantiation changes per declaration) and `failures` (the `--fail-on` rules
-that were crossed).
+`compare <ref>` (`source: "git"`) and `compare <base.json> <head.json>` (`source: "snapshots"`) give the same object.
+
+| Field | |
+|---|---|
+| `source` | `"git"` or `"snapshots"`. Absent in reports written before 0.3, which are all `"git"` |
+| `baseRef`, `baseSha` | the git ref and its commit, or the base snapshot's file name and its commit (`""` when unknown) |
+| `headRef`, `headSha` | the head snapshot's file name (snapshots only), and the head commit |
+| `compiler`, `runs` | the head's compiler and number of runs |
+| `base`, `head` | Measurements. Interleaved runs for `"git"`, the two snapshots otherwise |
+| `deltas` | `{ metric, base, head, delta, deltaPct, noise: { base, head }, withinNoise }`, for `checkTimeMs`, `totalTimeMs`, `memoryMB`, `types`, `instantiations`, `symbols`, `files` |
+| `attribution` | `{ name, file, line, base, head, delta }`: types created per declaration, head minus base (with `--why`) |
+| `thresholds` | one entry per metric that has a `--fail-on` limit, see below |
+| `failures` | the `message` of each threshold whose `status` is `"fail"` |
+| `warnings` | why parts of the comparison were not judged (different compilers, timings from another machine) |
+| `timesComparable` | snapshots only. `false` when the two `session` ids differ: timings and memory are shown, never judged |
+
+A threshold is `{ metric, limitPct?, limitAbs?, delta, deltaPct, exceeded: { pct?, abs? }, status, reason, message }`.
+`limitPct` comes from `metric:5%` and `limitAbs` from `metric:+2000`. `exceeded` says, for each limit given, whether
+the growth is above it. `status` is `"fail"` when the growth is outside the noise and above **every** limit given for
+the metric, `"skipped"` when the limit could not be applied, and `"pass"` otherwise. `reason` is the outcome in a few
+words and `message` the full sentence. On a failure, it says what was exceeded, by how much, and how to change the limit.
 
 ## BudgetReport
 

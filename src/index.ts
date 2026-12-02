@@ -1,6 +1,8 @@
 import path from "node:path";
 import { checkBudget as checkBudgetCore, initialBudget } from "./budget.js";
-import { compare as compareCore, parseFailOn } from "./compare.js";
+import { compare as compareCore, compareSnapshots, parseFailOn } from "./compare.js";
+import { snapshot as snapshotCore } from "./snapshot.js";
+import { DEFAULT_CI_FAIL_ON, evaluateThresholds, parseThresholds } from "./thresholds.js";
 import { SCHEMA, VERSION } from "./constants.js";
 import { capabilities, detectCompiler, environment, isSolution, resolveProject, showConfig } from "./detect.js";
 import { explainFiles } from "./explain.js";
@@ -13,7 +15,7 @@ import type { BudgetConfig, BudgetReport, Command, Comparison, CompilerInfo, Mea
 export type * from "./types.js";
 export { defineConfig, loadConfig, renderConfigFile } from "./config.js";
 export { detectCompiler, findCompilers } from "./detect.js";
-export { initialBudget, parseFailOn };
+export { compareSnapshots, DEFAULT_CI_FAIL_ON, evaluateThresholds, initialBudget, parseFailOn, parseThresholds };
 export { renderMarkdown } from "./markdown.js";
 export { renderHtml } from "./html.js";
 export { renderText } from "./report.js";
@@ -95,6 +97,16 @@ export async function why(o: CommonOptions & { keepTrace?: boolean } = {}): Prom
 export async function compare(o: CommonOptions & { ref: string; why?: boolean; failOn?: string[] }): Promise<Comparison> {
   const r = resolve(o);
   return compareCore({ ...r, ref: o.ref, runs: o.runs, warmup: o.warmup, why: o.why, failOn: o.failOn, onProgress: o.onProgress });
+}
+
+/**
+ * Measure the project (or a git ref of it) and return a report to write to a file:
+ * the input of `compareSnapshots`. With `why`, it also records the types created per declaration.
+ */
+export async function snapshot(o: CommonOptions & { ref?: string; why?: boolean } = {}): Promise<Report> {
+  const r = resolve(o);
+  const s = await snapshotCore({ ...r, runs: o.runs, warmup: o.warmup, ref: o.ref, why: o.why, onProgress: o.onProgress });
+  return report("snapshot", s);
 }
 
 /** Check a measurement against a budget (no compiler run). */

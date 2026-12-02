@@ -42,6 +42,7 @@ export interface ProjectMetrics {
   lines?: number;
   types?: Stat;
   instantiations?: Stat;
+  symbols?: Stat;
 }
 
 export type CounterStability = "identical" | "varies";
@@ -202,7 +203,7 @@ export interface WhyReport {
   perfetto: { file: string; url: string };
 }
 
-export type DeltaMetric = "checkTimeMs" | "totalTimeMs" | "memoryMB" | "types" | "instantiations" | "files";
+export type DeltaMetric = "checkTimeMs" | "totalTimeMs" | "memoryMB" | "types" | "instantiations" | "symbols" | "files";
 
 export interface MetricDelta {
   metric: DeltaMetric;
@@ -224,9 +225,34 @@ export interface DeclarationDelta {
   delta: number;
 }
 
+/** One metric's `--fail-on` limits and what the comparison measured against them. */
+export interface ThresholdResult {
+  metric: DeltaMetric;
+  /** Relative limit, in percent of the base (`metric:5%`). */
+  limitPct?: number;
+  /** Absolute limit, in the metric's unit (`metric:+2000`). */
+  limitAbs?: number;
+  delta: number;
+  deltaPct: number;
+  /** Which of the given limits the growth is above. A metric fails only when it is above every limit given for it. */
+  exceeded: { pct?: boolean; abs?: boolean };
+  /** "skipped": the limit could not be applied (different compilers, timings from another machine, metric not reported). */
+  status: "pass" | "fail" | "skipped";
+  /** The outcome in a few words, without the metric's name: for tables. */
+  reason: string;
+  /** The outcome as a full sentence. On a failure: what was exceeded, by how much, and how to change the limit. */
+  message: string;
+}
+
 export interface Comparison {
+  /** "git": working tree vs a ref, interleaved runs. "snapshots": two files written by `snapshot`. Absent before 0.3: "git". */
+  source?: "git" | "snapshots";
+  /** Git ref, or the base snapshot's file name. */
   baseRef: string;
+  /** Commit of the base. Empty when a snapshot was taken outside a git repository. */
   baseSha: string;
+  /** The head snapshot's file name (snapshots only). */
+  headRef?: string;
   headSha?: string;
   compiler: CompilerInfo;
   runs: number;
@@ -237,6 +263,29 @@ export interface Comparison {
   attribution?: DeclarationDelta[];
   /** Thresholds from --fail-on that were crossed. */
   failures: string[];
+  /** Every --fail-on limit with its outcome, including those that passed. */
+  thresholds?: ThresholdResult[];
+  /** Why parts of this comparison do not mean what they seem (different compilers, timings from another machine). */
+  warnings?: string[];
+  /** False when the two snapshots were not measured in the same session on the same machine: timings are shown, never judged. */
+  timesComparable?: boolean;
+}
+
+/** What `snapshot` adds to a measurement so that `compare` can read it later. */
+export interface SnapshotInfo {
+  /** Git ref given with --ref (absent: the working tree). */
+  ref?: string;
+  /** Commit that was measured, when in a git repository. */
+  sha?: string;
+  /** True when the working tree had uncommitted changes. */
+  dirty?: boolean;
+  /** Opaque id of the machine and CI run: two snapshots with the same id have comparable timings. */
+  session: string;
+  takenAt: string;
+  /** Types created per declaration (with --why), largest first. */
+  declarations?: { name: string; file: string; line: number; count: number }[];
+  /** Set when `declarations` was cut: every declaration left out created at most this many types. */
+  declarationsCutoff?: number;
 }
 
 export type BudgetMetric = "instantiations" | "types" | "checkTimeMs" | "memoryMB";
@@ -254,6 +303,8 @@ export interface TypeScriptPerfConfig {
   runs?: number;
   warmup?: boolean;
   budget?: BudgetConfig;
+  /** Default `--fail-on` rules of `compare`, e.g. ["instantiations:5%", "instantiations:+2000"]. */
+  failOn?: string[];
 }
 
 export interface BudgetResult {
@@ -305,7 +356,7 @@ export interface Environment {
   ci: boolean;
 }
 
-export type Command = "analyze" | "why" | "compare" | "budget" | "ts7";
+export type Command = "analyze" | "why" | "compare" | "budget" | "ts7" | "snapshot";
 
 /** Top-level JSON output of every command. */
 export interface Report {
@@ -321,4 +372,6 @@ export interface Report {
   comparison?: Comparison;
   budget?: BudgetReport;
   ts7?: Ts7Report;
+  /** `snapshot`: where and when `measurement` was taken. */
+  snapshot?: SnapshotInfo;
 }

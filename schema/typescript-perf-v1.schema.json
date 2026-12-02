@@ -37,7 +37,8 @@
         "why",
         "compare",
         "budget",
-        "ts7"
+        "ts7",
+        "snapshot"
       ]
     },
     "environment": {
@@ -63,6 +64,9 @@
     },
     "ts7": {
       "$ref": "#/$defs/ts7"
+    },
+    "snapshot": {
+      "$ref": "#/$defs/snapshot"
     },
     "checks": {
       "type": "array",
@@ -126,6 +130,21 @@
       "then": {
         "required": [
           "ts7"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "snapshot"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "measurement",
+          "snapshot"
         ]
       }
     }
@@ -225,6 +244,9 @@
           "$ref": "#/$defs/stat"
         },
         "instantiations": {
+          "$ref": "#/$defs/stat"
+        },
+        "symbols": {
           "$ref": "#/$defs/stat"
         }
       }
@@ -789,6 +811,7 @@
             "memoryMB",
             "types",
             "instantiations",
+            "symbols",
             "files"
           ]
         },
@@ -839,11 +862,23 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "source": {
+          "enum": [
+            "git",
+            "snapshots"
+          ],
+          "description": "git: working tree vs a ref, interleaved runs. snapshots: two files written by `snapshot`. Absent before 0.3 (git)."
+        },
         "baseRef": {
           "type": "string"
         },
         "baseSha": {
-          "type": "string"
+          "type": "string",
+          "description": "Commit of the base. Empty when a snapshot was taken outside a git repository."
+        },
+        "headRef": {
+          "type": "string",
+          "description": "The head snapshot's file name (snapshots only)."
         },
         "headSha": {
           "type": "string"
@@ -910,6 +945,23 @@
           "items": {
             "type": "string"
           }
+        },
+        "thresholds": {
+          "type": "array",
+          "description": "Every --fail-on limit with its outcome. A metric with a relative and an absolute limit fails only above both.",
+          "items": {
+            "$ref": "#/$defs/threshold"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timesComparable": {
+          "type": "boolean",
+          "description": "False when the two snapshots were not measured on the same machine and CI run: timings and memory are shown, never judged."
         }
       }
     },
@@ -1178,6 +1230,144 @@
         },
         "detail": {
           "type": "string"
+        }
+      }
+    },
+    "threshold": {
+      "type": "object",
+      "required": [
+        "metric",
+        "delta",
+        "deltaPct",
+        "exceeded",
+        "status",
+        "reason",
+        "message"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "limitPct"
+          ]
+        },
+        {
+          "required": [
+            "limitAbs"
+          ]
+        }
+      ],
+      "properties": {
+        "metric": {
+          "enum": [
+            "checkTimeMs",
+            "totalTimeMs",
+            "memoryMB",
+            "types",
+            "instantiations",
+            "symbols",
+            "files"
+          ]
+        },
+        "limitPct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "limitAbs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta": {
+          "type": "number"
+        },
+        "deltaPct": {
+          "type": "number"
+        },
+        "exceeded": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pct": {
+              "type": "boolean"
+            },
+            "abs": {
+              "type": "boolean"
+            }
+          }
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": [
+        "session",
+        "takenAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "sha": {
+          "type": "string"
+        },
+        "dirty": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string",
+          "description": "Opaque id of the machine and CI run. Two snapshots with the same id have comparable timings."
+        },
+        "takenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "file",
+              "line",
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "description": "Types created per declaration (snapshot --why), largest first."
+        },
+        "declarationsCutoff": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

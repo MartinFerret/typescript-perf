@@ -1,6 +1,6 @@
 import { badge, bar, blue, bold, columns, cyan, dim, gray, green, link, magenta, padEnd, padStart, red, width, wrapText, yellow } from "./color.js";
 import { solutionFor, exampleFor, type Example } from "./examples.js";
-import { CHECK_NAMES, fmtMetric, mb, METRIC_NAMES, num, rangeNum, rangeTime, short, signed, time, where } from "./format.js";
+import { CHECK_NAMES, comparisonSubtitle, fmtMetric, grewInTypeWork, mb, METRIC_NAMES, notJudged, num, rangeNum, rangeTime, short, signed, signedAbs, time, where } from "./format.js";
 import { fmtPct, spreadPct } from "./stats.js";
 import type { BudgetReport, Comparison, Finding, Measurement, Report, Ts7Report, WhyItem, WhyReport } from "./types.js";
 
@@ -131,6 +131,7 @@ function measurementTable(m: Measurement): string[] {
   if (t.files) row("Files", num(t.files.median), rangeNum(t.files));
   if (t.types) row("Types", num(t.types.median), rangeNum(t.types));
   if (t.instantiations) row("Instantiations", num(t.instantiations.median), rangeNum(t.instantiations));
+  if (t.symbols) row("Symbols", num(t.symbols.median), rangeNum(t.symbols));
   if (m.projects?.length) {
     out.push("", `  ${dim("Per project, in build order")}`);
     const max = Math.max(...m.projects.map((p) => p.checkTimeMs.median));
@@ -152,6 +153,12 @@ function renderAnalyze(r: Report): string[] {
   const m = r.measurement!;
   const out = [...header(r), "", title("Measurement"), ...measurementTable(m)];
   const findings = r.findings;
+  if (r.command === "snapshot") {
+    const s = r.snapshot;
+    const from = s?.sha ? `commit ${s.sha.slice(0, 7)}${s.ref ? ` (${s.ref})` : s.dirty ? ", with uncommitted changes" : ""}` : "the working tree";
+    const decl = s?.declarations ? ` · ${num(s.declarations.length)} declarations recorded` : "";
+    return [...out, "", `  ${dim(`Snapshot of ${from}${decl}. Compare two of them with`)} ${cyan("typescript-perf compare <base.json> <head.json>")}`];
+  }
   if (!findings) return [...out, "", `  ${dim("Findings skipped (--no-findings).")}`];
   if (m.warnings.length && !findings.length) return [...out, "", `  ${dim("No findings: the numbers above do not describe a type-check.")}`];
 
@@ -259,13 +266,17 @@ function renderWhy(r: Report, o: TextOptions): string[] {
 function renderCompare(r: Report): string[] {
   const c = r.comparison!;
   const out = [...header(r), ""];
-  out.push(title("Comparison", `${c.baseRef} (${c.baseSha.slice(0, 7)}) → working tree · ${c.runs} interleaved runs per side`));
-  out.push(`  ${padEnd("", 16)}${padStart(dim("base"), 12)}${padStart(dim("this tree"), 12)}${padStart(dim("change"), 10)}   ${padEnd(dim("noise (base / tree)"), 22)}${dim("verdict")}`);
+  const snapshots = c.source === "snapshots";
+  out.push(title("Comparison", comparisonSubtitle(c)));
+  for (const w of c.warnings ?? []) out.push(...wrapText(`${yellow("!")} ${w}`, W() - 2, "  ").map((l) => `  ${l}`));
+  if (c.warnings?.length) out.push("");
+  out.push(`  ${padEnd("", 16)}${padStart(dim("base"), 12)}${padStart(dim(snapshots ? "head" : "this tree"), 12)}${padStart(dim("change"), 10)}${padStart(dim("absolute"), 12)}   ${padEnd(dim(snapshots ? "noise (base / head)" : "noise (base / tree)"), 22)}${dim("verdict")}`);
   for (const d of c.deltas) {
     const f = fmtMetric(d.metric);
-    const verdict = d.delta === 0 ? dim("same") : d.withinNoise ? dim("within noise") : d.delta > 0 ? red("▲ higher") : green("▼ lower");
+    const verdict = d.delta === 0 ? dim("same") : notJudged(c, d) ? dim(`${notJudged(c, d)}, not judged`) : d.withinNoise ? dim("within noise") : d.delta > 0 ? red("▲ higher") : green("▼ lower");
     const noise = d.noise.base || d.noise.head ? `${f(d.noise.base)} / ${f(d.noise.head)}` : "0 / 0";
-    out.push(`  ${padEnd(METRIC_NAMES[d.metric] ?? d.metric, 16)}${padStart(f(d.base.median), 12)}${padStart(bold(f(d.head.median)), 12)}${padStart(d.withinNoise || d.delta === 0 ? dim(signed(d.deltaPct)) : bold(signed(d.deltaPct)), 10)}   ${padEnd(dim(noise), 22)}${verdict}`);
+    const quiet = d.withinNoise || d.delta === 0 || Boolean(notJudged(c, d));
+    out.push(`  ${padEnd(METRIC_NAMES[d.metric] ?? d.metric, 16)}${padStart(f(d.base.median), 12)}${padStart(bold(f(d.head.median)), 12)}${padStart(quiet ? dim(signed(d.deltaPct)) : bold(signed(d.deltaPct)), 10)}${padStart(dim(signedAbs(d.metric, d.delta)), 12)}   ${padEnd(dim(noise), 22)}${verdict}`);
   }
   out.push("", `  ${dim("A change counts only when it is larger than the run-to-run spread of both sides.")}`);
   if (c.attribution?.length) {
@@ -275,9 +286,20 @@ function renderCompare(r: Report): string[] {
       out.push(`  ${padStart((a.delta > 0 ? "+" : "−") + num(Math.abs(a.delta)), 9)}  ${bar(Math.abs(a.delta), max, 12, a.delta > 0 ? red : green)}  ${bold(a.name)}  ${dim(where(a.file, a.line))}`);
     }
   }
+  if (c.thresholds?.length) {
+    out.push("", title("Limits", "--fail-on"));
+    for (const t of c.thresholds) {
+      const mark = t.status === "fail" ? red("✖") : t.status === "skipped" ? yellow("–") : green("✔");
+      out.push(...wrapText(`${mark} ${t.message}`, W() - 2, "  ").map((l) => `  ${l}`));
+    }
+  }
   out.push("", title("Result"));
-  if (c.failures.length) for (const f of c.failures) out.push(`  ${badge("FAIL", red)} ${f}`);
-  else out.push(`  ${badge("PASS", green)} ${c.deltas.some((d) => !d.withinNoise && d.delta > 0) ? "Some metrics grew, below your --fail-on limits." : "No growth outside the noise."}`);
+  if (c.failures.length) for (const f of c.failures) out.push(...wrapText(`${badge("FAIL", red)} ${f}`, W() - 2, "  ").map((l) => `  ${l}`));
+  else out.push(`  ${badge("PASS", green)} ${
+    c.source === "snapshots"
+      ? grewInTypeWork(c) ? (c.thresholds?.length ? "Types or instantiations grew, without crossing a --fail-on limit." : "Types or instantiations grew. No --fail-on limit was given.") : "No growth in types or instantiations."
+      : c.deltas.some((d) => !d.withinNoise && d.delta > 0) ? "Some metrics grew, below your --fail-on limits." : "No growth outside the noise."
+  }`);
   if (r.budget) out.push("", ...budgetTable(r.budget));
   return out;
 }

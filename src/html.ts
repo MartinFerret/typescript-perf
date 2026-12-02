@@ -1,6 +1,7 @@
 import { SPEED } from "./constants.js";
 import { exampleFor, solutionFor, type Example } from "./examples.js";
-import { CHECK_NAMES, fmtMetric, mb, METRIC_NAMES, num, short, signed, SPEED_LABEL, speedOf, time, where, type Speed } from "./format.js";
+import { CHECK_NAMES, comparisonSubtitle, fmtMetric, grewInTypeWork, mb, METRIC_NAMES, notJudged, num, short, signed, signedAbs, SPEED_LABEL, speedOf, time, where, type Speed } from "./format.js";
+import { limitText } from "./thresholds.js";
 import { fmtPct } from "./stats.js";
 import type { BudgetReport, Check, Finding, Measurement, Report, Stat, WhyItem } from "./types.js";
 
@@ -396,23 +397,29 @@ function whyBody(r: Report): string {
 function compareBody(r: Report): string {
   const c = r.comparison!;
   const failed = c.failures.length > 0 || (r.budget && !r.budget.passed);
-  const worse = c.deltas.filter((d) => !d.withinNoise && d.delta > 0);
+  const worse = c.source === "snapshots" ? (grewInTypeWork(c) ? [true] : []) : c.deltas.filter((d) => !d.withinNoise && d.delta > 0);
   const tone: Tone = failed ? "bad" : worse.length ? "warn" : "good";
-  const title = failed ? "Failed" : worse.length ? "Slower" : "No regression";
+  const title = failed ? "Failed" : worse.length ? (c.source === "snapshots" ? "More type-level work" : "Slower") : "No regression";
   const reasons = [...c.failures, ...(r.budget && !r.budget.passed ? r.budget.results.filter((x) => x.status === "fail").map((x) => x.message) : [])];
   const banner = `<section class="banner ${tone}">
     <div class="banner-title">${failed ? ICON.cross : worse.length ? ICON.dot : ICON.check} ${title}</div>
-    <p>${esc(c.baseRef)} (${esc(c.baseSha.slice(0, 7))}) → this tree · ${c.runs} interleaved runs per side</p>
+    <p>${esc(comparisonSubtitle(c))}</p>
     ${reasons.map((x) => `<p class="reason">${esc(cap(x))}</p>`).join("")}
+    ${(c.warnings ?? []).map((x) => `<p class="reason">${esc(x)}</p>`).join("")}
   </section>`;
   const tiles = c.deltas
     .map((d) => {
       const f = fmtMetric(d.metric);
-      const t: Tone = d.delta === 0 || d.withinNoise ? "muted" : d.delta > 0 ? "bad" : "good";
-      const chip = d.delta === 0 ? "same" : d.withinNoise ? "noise" : `${d.delta > 0 ? "▲" : "▼"} ${signed(d.deltaPct)}`;
+      const t: Tone = d.delta === 0 || d.withinNoise || notJudged(c, d) ? "muted" : d.delta > 0 ? "bad" : "good";
+      const chip = d.delta === 0 ? "same" : notJudged(c, d) ? `${signed(d.deltaPct)} · ${notJudged(c, d)}` : d.withinNoise ? "noise" : `${d.delta > 0 ? "▲" : "▼"} ${signed(d.deltaPct)} (${signedAbs(d.metric, d.delta)})`;
       return `<div class="delta ${t}"><div class="num-label">${METRIC_NAMES[d.metric] ?? d.metric}</div><div class="num-value">${f(d.head.median)}</div><div class="delta-row"><span class="muted">was ${f(d.base.median)}</span><span class="pill ${t}">${chip}</span></div></div>`;
     })
     .join("");
+  const limits = !c.thresholds?.length
+    ? ""
+    : `<section><div class="section-head"><h2>Limits</h2></div><table>${c.thresholds
+        .map((t) => `<tr><td>${t.status === "fail" ? ICON.cross : t.status === "skipped" ? ICON.dot : ICON.check}</td><td><strong>${esc(METRIC_NAMES[t.metric] ?? t.metric)}</strong></td><td class="r">${esc(limitText(t))}</td><td>${esc(cap(t.reason))}</td></tr>`)
+        .join("")}</table><p class="note">Set with --fail-on. A metric with two limits fails only above both.</p></section>`;
   const amax = Math.max(...(c.attribution ?? []).map((a) => Math.abs(a.delta)), 1);
   const mixed = (c.attribution ?? []).some((a) => a.delta > 0) && (c.attribution ?? []).some((a) => a.delta < 0);
   const attribution = !c.attribution?.length
@@ -429,7 +436,7 @@ function compareBody(r: Report): string {
         )
         .join("")}</div><p class="note">Types created per declaration, this tree minus base. Red: more work, green: less.</p></section>`;
   return `${banner}<section><div class="section-head"><h2>Metrics</h2></div><div class="deltas">${tiles}</div>
-    <p class="note">A change counts only when it is larger than the run-to-run spread on both sides.</p></section>${attribution}${r.budget ? budgetSection(r.budget) : ""}`;
+    <p class="note">A change counts only when it is larger than the run-to-run spread on both sides.</p></section>${limits}${attribution}${r.budget ? budgetSection(r.budget) : ""}`;
 }
 
 /* ------------------------------------------------------------------ budget */
@@ -626,7 +633,7 @@ button{font:inherit;font-weight:600;color:var(--accent);background:none;border:0
 
 /** The full HTML page for any report. */
 export function renderHtml(r: Report): string {
-  const titles: Record<string, string> = { analyze: "report", why: "why", compare: "compare", budget: "budget", ts7: "TypeScript 7" };
+  const titles: Record<string, string> = { analyze: "report", why: "why", compare: "compare", budget: "budget", ts7: "TypeScript 7", snapshot: "snapshot" };
   const body =
     r.command === "why" ? whyBody(r)
     : r.command === "compare" ? compareBody(r)

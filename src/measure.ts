@@ -154,12 +154,13 @@ function sumMetrics(ms: RunMetrics[]): RunMetrics {
     lines: sum("lines"),
     types: sum("types"),
     instantiations: sum("instantiations"),
+    symbols: sum("symbols"),
     raw: {},
   };
 }
 
 function summarize(project: string, samples: RunMetrics[]): ProjectMetrics {
-  const opt = (k: "totalTimeMs" | "memoryMB" | "files" | "types" | "instantiations"): Stat | undefined => {
+  const opt = (k: "totalTimeMs" | "memoryMB" | "files" | "types" | "instantiations" | "symbols"): Stat | undefined => {
     const xs = samples.map((s) => s[k]).filter((v): v is number => typeof v === "number");
     return xs.length === samples.length && xs.length ? stat(xs) : undefined;
   };
@@ -172,6 +173,7 @@ function summarize(project: string, samples: RunMetrics[]): ProjectMetrics {
     lines: samples[0]?.lines,
     types: opt("types"),
     instantiations: opt("instantiations"),
+    symbols: opt("symbols"),
   };
 }
 
@@ -179,7 +181,7 @@ function stability(all: ProjectMetrics[]): Measurement["stability"] {
   let varies = false;
   let counterSpreadPct = 0;
   for (const m of all) {
-    for (const s of [m.types, m.instantiations, m.files]) {
+    for (const s of [m.types, m.instantiations, m.symbols, m.files]) {
       if (!s) continue;
       if (s.min !== s.max) varies = true;
       counterSpreadPct = Math.max(counterSpreadPct, counterSpread(s));

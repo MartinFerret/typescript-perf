@@ -1,6 +1,6 @@
 import { SPEED } from "./constants.js";
 import { round } from "./stats.js";
-import type { Stat } from "./types.js";
+import type { Comparison, MetricDelta, Stat } from "./types.js";
 
 /* Number formatting shared by the terminal, Markdown and HTML outputs. */
 
@@ -24,6 +24,7 @@ export const METRIC_NAMES: Record<string, string> = {
   memoryMB: "Memory",
   types: "Types",
   instantiations: "Instantiations",
+  symbols: "Symbols",
   files: "Files",
 };
 
@@ -47,3 +48,32 @@ export const CHECK_NAMES: Record<string, string> = {
   "explicit-return-types": "Declaration emit",
   checkers: "Parallel checking",
 };
+
+/** Signed change in the metric's own unit: "+8,512", "−120 ms", "0". */
+export const signedAbs = (metric: string, delta: number): string => (delta === 0 ? "0" : `${delta > 0 ? "+" : "−"}${fmtMetric(metric)(Math.abs(delta))}`);
+
+const MACHINE_DEPENDENT = new Set(["checkTimeMs", "totalTimeMs", "memoryMB"]);
+
+/**
+ * Why a delta is shown but not judged, or undefined when it is judged. Timings and memory
+ * depend on the machine, and need several runs before a difference means anything.
+ */
+export function notJudged(c: Comparison, d: MetricDelta): string | undefined {
+  if (!MACHINE_DEPENDENT.has(d.metric)) return undefined;
+  if (c.timesComparable === false) return "other machine";
+  if (c.source === "snapshots" && (d.base.values.length < 2 || d.head.values.length < 2)) return "single run";
+  return undefined;
+}
+
+/** The metrics a comparison's headline is about: the type-level work, which does not depend on the machine. */
+export const grewInTypeWork = (c: Comparison): boolean => c.deltas.some((d) => (d.metric === "types" || d.metric === "instantiations") && !d.withinNoise && d.delta > 0);
+
+/** One line saying what was compared with what. */
+export function comparisonSubtitle(c: Comparison): string {
+  const sha = (s?: string) => (s ? ` (${s.slice(0, 7)})` : "");
+  if (c.source === "snapshots") {
+    const runs = c.base.runs === c.head.runs ? `${c.head.runs} run${c.head.runs === 1 ? "" : "s"} per side` : `${c.base.runs} and ${c.head.runs} runs`;
+    return `${c.baseRef}${sha(c.baseSha)} → ${c.headRef ?? "head"}${sha(c.headSha)} · snapshots, ${runs}`;
+  }
+  return `${c.baseRef}${sha(c.baseSha)} → working tree · ${c.runs} interleaved runs per side`;
+}
