@@ -24,6 +24,8 @@ globally.
 | `src/trace.ts`, `src/stream-json.ts` | streaming trace and types parsing |
 | `src/findings.ts` | findings and their verification |
 | `src/why.ts` | trace analysis and proven patterns |
+| `src/snapshot.ts`, `src/compare.ts`, `src/thresholds.ts` | snapshots, comparisons (a git ref, or two snapshots) and `--fail-on` limits |
+| `action.yml`, `action/` | the GitHub Action and the scripts it runs, tested in `tests/integration/ci.test.js` |
 | `src/report.ts`, `src/html.ts`, `src/markdown.ts` | terminal, HTML and Markdown output |
 | `schema/` | the JSON Schema of `--json` |
 | `docs/patterns/` | one page per finding and pattern |

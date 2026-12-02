@@ -40,7 +40,8 @@ function project(major) {
 
 /** Run one of the action's scripts the way action.yml does. Resolves with the exit code, the log and the step outputs. */
 function step(script, cwd, env) {
-  const outputs = path.join(env.OUT ?? cwd, `outputs-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
+  // The files GitHub gives a step (GITHUB_OUTPUT, GITHUB_STEP_SUMMARY), in the step's work directory or a temporary one.
+  const outputs = path.join(env.OUT ?? mkdtempSync(path.join(os.tmpdir(), "typescript-perf-step-")), `outputs-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
   mkdirSync(path.dirname(outputs), { recursive: true });
   writeFileSync(outputs, "");
   return new Promise((resolve) => {
@@ -57,7 +58,7 @@ function step(script, cwd, env) {
 }
 
 const measure = (p, out, env = {}) => step("measure.sh", p.repo, { MODE: "pr", BASE_SHA: p.base, PROJECT: "tsconfig.json", RUNS: "1", FAIL_ON: DEFAULT_CI_FAIL_ON, WHY: "false", OUT: out, ...env });
-const outcome = (r, env = {}) => step("outcome.sh", root, { FAILED: r.out.failed, REPORT: r.out.report, FAIL_ON_BUDGET: "true", ...env });
+const outcome = (r, env = {}) => step("outcome.sh", root, { FAILED: r.out.failed, REPORT: r.out.report, FAIL_ON_BUDGET: "true", OUT: path.dirname(r.out.report), ...env });
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 
 for (const major of [5, 6, 7]) {
