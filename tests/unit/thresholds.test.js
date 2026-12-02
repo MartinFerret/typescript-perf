@@ -27,8 +27,8 @@ test("unreadable rules and unknown metrics are errors that show the syntax", () 
   assert.throws(() => parseThresholds(["speed:5%"]), /unknown metric "speed" \(checkTimeMs, totalTimeMs, memoryMB, types, instantiations, symbols, files\)/);
 });
 
-test("the action's default limits parse: 5% with a floor, on types and instantiations only", () => {
-  assert.deepEqual(parseThresholds([DEFAULT_CI_FAIL_ON]), [{ metric: "types", pct: 5, abs: 500 }, { metric: "instantiations", pct: 5, abs: 2000 }]);
+test("the action's default limits parse: 1% with a floor, on types and instantiations only", () => {
+  assert.deepEqual(parseThresholds([DEFAULT_CI_FAIL_ON]), [{ metric: "types", pct: 1, abs: 1000 }, { metric: "instantiations", pct: 1, abs: 2000 }]);
 });
 
 test("percent only: fails above it, and the message says by how much and how to change the limit", () => {

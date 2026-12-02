@@ -22,7 +22,7 @@ inputs:
     description: >-
       Limits on the growth of a metric, e.g. "instantiations:5%,instantiations:+2000". metric:N% is relative to the
       base, metric:+N is absolute; with both, the metric fails only above both. "none" never fails on the comparison.
-    default: "types:5%,types:+500,instantiations:5%,instantiations:+2000"
+    default: "types:1%,types:+1000,instantiations:1%,instantiations:+2000"
   fail-on-budget:
     description: Fail the job when typescript-perf.config.ts has a budget and it is exceeded.
     default: "true"

@@ -32,8 +32,11 @@ A CI mode that catches type-checking cost regressions on each pull request.
   worktree when the cache has none that fits (another commit, another TypeScript version, an unreadable file). The
   cache never fails the job. On events other than pull requests (a push to `main`), the action records a snapshot
   for later pull requests. New inputs: `cache`, `tsc`. New output: `base-source`.
-- GitHub Action: `fail-on` now defaults to `types:5%,types:+500,instantiations:5%,instantiations:+2000` (it was empty,
-  so nothing failed unless you set it). Set `fail-on: none` for the previous behaviour. Check time is shown and does
+- GitHub Action: `fail-on` now defaults to `types:1%,types:+1000,instantiations:1%,instantiations:+2000` (it was empty,
+  so nothing failed unless you set it). Set `fail-on: none` for the previous behaviour. The values come from
+  measurements on a small project and on type-fest, in the README: 1% separates type-fest's own history (at most
+  +0.64% between two commits) from a deliberately costly file (+1.18%), and the floors let ordinary work through on a
+  small project. On a large repository, absolute limits have to be set for the project. Check time is shown and does
   not fail the job unless you add a rule for it.
 - GitHub Action: a comment that cannot be posted (a pull request from a fork has a read-only token) is a warning, no
   longer a failed job. The report is always in the job summary.
@@ -41,6 +44,13 @@ A CI mode that catches type-checking cost regressions on each pull request.
   workflow can post the comment for pull requests from forks (documented in the README). The action does not use
   `pull_request_target`, and the README advises against it.
 - The Markdown and terminal comparison tables have an "Absolute" column, and a table of the limits.
+
+### Known limits
+
+- TypeScript 7 is not deterministic on types and instantiations: the same type-fest commit measured twice differed
+  by up to 33 types and 307 instantiations. The default floors (1,000 and 2,000) cover this variation.
+- The action has been tested by running its scripts locally. The real `actions/cache` has not run in CI yet. A cache
+  that cannot be used never fails the job: the base is measured in a worktree.
 
 ### Compatibility
 

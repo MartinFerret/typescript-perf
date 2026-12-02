@@ -15,11 +15,11 @@ export interface Threshold {
 }
 
 /**
- * What the GitHub Action applies when `fail-on` is not set: 5% on types and on
- * instantiations, each with an absolute floor. The floors are documented in the
+ * What the GitHub Action applies when `fail-on` is not set: 1% on types and on
+ * instantiations, each with an absolute floor (1,000 types, 2,000 instantiations). The floors are documented in the
  * README ("Thresholds"), with the measurements they come from.
  */
-export const DEFAULT_CI_FAIL_ON = "types:5%,types:+500,instantiations:5%,instantiations:+2000";
+export const DEFAULT_CI_FAIL_ON = "types:1%,types:+1000,instantiations:1%,instantiations:+2000";
 
 /** Metrics that depend on the machine: not judged when the two sides were measured on different machines. */
 export const MACHINE_METRICS = new Set<DeltaMetric>(["checkTimeMs", "totalTimeMs", "memoryMB"]);

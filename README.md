@@ -364,11 +364,11 @@ trigger is optional: without it, each pull request measures its base once and re
 >
 > | Limit (`fail-on`) | Change | Allowed | Result |
 > |---|---:|---:|---|
-> | Types | +13.61% (+457) | 5% and +500 | ✅ +13.61% is above 5%, but +457 is below the floor of +500 |
-> | Instantiations | +318.29% (+3,759) | 5% and +2,000 | ❌ above both limits, 5% and +2,000 |
+> | Types | +13.61% (+457) | 1% and +1,000 | ✅ +13.61% is above 1%, but +457 is below the floor of +1,000 |
+> | Instantiations | +318.29% (+3,759) | 1% and +2,000 | ❌ above both limits, 1% and +2,000 |
 >
-> **Failed:** instantiations grew by 318.29% (+3,759), above both limits, 5% and +2,000. If this growth is expected,
-> raise the limit: --fail-on instantiations:5%,instantiations:+2000 with higher values (the fail-on input of the
+> **Failed:** instantiations grew by 318.29% (+3,759), above both limits, 1% and +2,000. If this growth is expected,
+> raise the limit: --fail-on instantiations:1%,instantiations:+2000 with higher values (the fail-on input of the
 > GitHub Action).
 
 With `why: true`, the comment also lists the declarations that created the extra types (here `Paths`, at
@@ -385,7 +385,7 @@ Node 22.23.3. Counters are the same on any machine; the times are not.
 | `working-directory` | `.` | where `node_modules` and the tsconfig are |
 | `runs` | `3` | measured runs per snapshot, after a warm-up run |
 | `base` | the PR's base commit | ref to compare with |
-| `fail-on` | `types:5%,types:+500,instantiations:5%,instantiations:+2000` | see [thresholds](#thresholds). `none`: report only |
+| `fail-on` | `types:1%,types:+1000,instantiations:1%,instantiations:+2000` | see [thresholds](#thresholds). `none`: report only |
 | `fail-on-budget` | `true` | fail the job when the budget is exceeded |
 | `comment` | `true` | post or update the pull-request comment |
 | `why` | `false` | show which declarations created the extra types (one more compile per snapshot) |
@@ -472,38 +472,47 @@ the same metric are one limit with a floor: the metric fails only when its growt
 ```
 
 The report shows both values for every metric, and for each rule which limit was or was not reached, for example
-`+13.61% is above 5%, but +457 is below the floor of +500`. A failure says what was exceeded, by how much, and what to
+`+13.61% is above 1%, but +457 is below the floor of +1,000`. A failure says what was exceeded, by how much, and what to
 change. The command line has no default: `compare` fails only on the rules you give (or on `failOn` in
 `typescript-perf.config.ts`). The GitHub Action applies
-`types:5%,types:+500,instantiations:5%,instantiations:+2000` unless `fail-on` says otherwise.
+`types:1%,types:+1000,instantiations:1%,instantiations:+2000` unless `fail-on` says otherwise.
 
 **Check time never fails by default.** It is shown, but it depends on the runner: add `checkTimeMs:20%` only if your
 runners are steady. When the base snapshot comes from the cache it was measured on another machine, and a rule on
 time or memory is then skipped and reported as skipped.
 
-**Why a floor, and why 500 types and 2,000 instantiations.** A percentage alone fails small projects on ordinary
-work. Measured on `tests/fixtures/ci-mini` (3,357 types and 1,181 instantiations with TypeScript 5.9.3) and on
-type-fest (its full test suite at commit `50dae0b`: 9,573,993 types and 36,347,820 instantiations with
-TypeScript 7.0.2):
+**Why 1%, and why floors of 1,000 types and 2,000 instantiations.** A percentage alone fails small projects on
+ordinary work, and a floor alone means nothing on a large one. The defaults were set on two projects:
+`tests/fixtures/ci-mini` (3,357 types and 1,181 instantiations with TypeScript 5.9.3) and type-fest (its full test
+suite at commit `50dae0b`: 9,573,993 types and 36,347,820 instantiations with TypeScript 7.0.2).
 
 | Change | Types | Instantiations | With the default limits |
 |---|---:|---:|---|
 | ci-mini: rename, comment, one plain function | 0 | 0 | passes |
-| ci-mini: an ordinary feature (an interface, `Partial`, `Pick`, five functions) | +359 (+10.69%) | +801 (+67.82%) | passes: above 5%, below both floors |
+| ci-mini: an ordinary feature (an interface, `Partial`, `Pick`, five functions) | +359 (+10.69%) | +801 (+67.82%) | passes: above 1%, below both floors |
 | ci-mini: a recursive type building every settings path, used at 40 call sites | +457 (+13.61%) | +3,759 (+318.29%) | **fails** on instantiations |
-| type-fest: the same commit measured twice, largest gap over 12 commits (TypeScript 7.0.2) | 33 | 307 | passes: run-to-run variation |
-| type-fest: `fb6bf5f` (v6.0.3) → `50dae0b`, two commits | +869 (+0.01%) | +8,754 (+0.02%) | passes: above the floors, far below 5% |
-| type-fest: largest of 8 consecutive source commits (`80b7baa`) | +45,907.5 (+0.49%) | +230,544.5 (+0.64%) | passes |
-| type-fest: a 1,601-line test file with 40 deep `Paths` / `Get` types added on `50dae0b` | +31,484 (+0.33%) | +428,684 (+1.18%) | passes; **fails** with `instantiations:+100000` |
+| the same recursive type with TypeScript 7.0.2 | +949 (+14.92%) | +5,881 (+293.9%) | **fails** on instantiations |
+| type-fest: the same commit measured twice, largest gap over 12 commits | 33 | 307 | passes: run-to-run variation |
+| type-fest: 11 consecutive pairs of commits, the largest (`916ed24` → `80b7baa`) | +45,907.5 (+0.49%) | +230,544.5 (+0.64%) | all 11 pass |
+| type-fest: a 1,601-line test file with 40 deep `Paths` / `Get` types added on `50dae0b` | +31,484 (+0.33%) | +428,684 (+1.18%) | **fails** on instantiations |
 
-The floors sit between the ordinary feature and the costly type on the small project, and far above the run-to-run
-variation of TypeScript 7 (15 times the 33 types and 6.5 times the 307 instantiations seen on type-fest). The half
-values are medians of two runs that differed.
+The half values are medians of two runs that differed.
 
-On a large project the floors do not matter and the 5% decides, and 5% of a very large project is a lot: on
-type-fest it is 1.8 million instantiations, more than any single change measured above. There, an absolute limit
-alone works better, set from what your own pull requests usually add, for example `fail-on: instantiations:+100000`. If your project is small and you want every +5% to fail, drop the floor:
-`fail-on: types:5%,instantiations:5%`.
+- **1%** separates what type-fest's own history does (at most +0.64% between two commits) from a deliberately costly
+  file (+1.18%).
+- **The floors** let ordinary work through on a small project (359 types, 801 instantiations) and stop the costly
+  type through its instantiations (3,759). They also cover the compiler's own variation, below.
+- **TypeScript 7 is not deterministic on these counters.** Type-checking runs in parallel, and the same commit
+  measured twice gave up to 33 types and 307 instantiations of difference on type-fest. TypeScript 5 and 6 give
+  identical counters on every run. The floors are 30 times and 6.5 times that variation, so it cannot fail a job by
+  itself.
+
+**On a large repository, set the absolute limits for your project.** The defaults are a starting point. On type-fest,
+1% is 363,478 instantiations: a pull request can add a lot before it fails. An absolute limit alone catches less, but
+it has to fit the project: `instantiations:+100000` fails the costly file above, and it would also have failed 3 of
+the 11 real pairs of commits (+230,544.5, +127,287 and +109,910.5). Measure a few of your own merged pull requests
+with `snapshot --ref`, then choose a limit above what they add. If your project is small and you want every +1% to
+fail, drop the floors: `fail-on: types:1%,instantiations:1%`.
 
 ### Any other CI
 
@@ -512,7 +521,7 @@ alone works better, set from what your own pull requests usually add, for exampl
 npx typescript-perf snapshot --out base.json
 # On the pull request:
 npx typescript-perf snapshot --out head.json
-npx typescript-perf compare base.json head.json --fail-on types:5%,types:+500,instantiations:5%,instantiations:+2000 \
+npx typescript-perf compare base.json head.json --fail-on types:1%,types:+1000,instantiations:1%,instantiations:+2000 \
   --markdown --json-file typescript-perf.json > comment.md
 ```
 
@@ -550,13 +559,17 @@ is 1% there. Check time depends on the runner, so give it a generous margin or l
 - **TypeScript upgrades.** Counters depend on the compiler version. When a pull request changes the TypeScript
   version, a cached base is discarded and measured again with the new compiler, so the comparison shows the effect of
   the code, not of the upgrade. Outside the action, `compare` refuses to judge two snapshots of different versions.
-- **TypeScript 7 counters vary slightly between runs** (parallel checking). A change is judged only outside the
-  spread of the runs, so keep `runs` at 2 or more with TypeScript 7.
+- **TypeScript 7 counters vary between runs** (parallel checking): up to 33 types and 307 instantiations on the same
+  type-fest commit. A change is judged only outside the spread of the runs, so keep `runs` at 2 or more with
+  TypeScript 7. The default floors cover this variation.
 - **Times.** With a cached base, time and memory are informative only. To compare times, use `compare <ref>`.
 - **Pull requests from forks** get a read-only token: the comment is not posted (a warning says so), the job summary
   and the pass or fail status still work. To get the comment too, see [pull requests from forks](#pull-requests-from-forks).
-- **Very large projects.** 5% of tens of millions of instantiations is more than one costly type adds. Use an
-  absolute limit there (see [thresholds](#thresholds)).
+- **Very large projects.** 1% of tens of millions of instantiations is still a lot, and an absolute limit has to be
+  chosen for each project (see [thresholds](#thresholds)).
+- **The Actions cache has not run in CI yet.** The cache path was tested by keeping the cache folder between two local
+  runs of the action's scripts. `actions/cache` itself, its keys and its scopes have not been exercised on GitHub's
+  runners. If it misbehaves, the base is measured in the job, and `cache: false` turns it off.
 - **Adding a file with TypeScript 7** can move the counters of the rest of the program: on type-fest, one added test
   file changed `Types` by −23,372 in one measurement and +31,484 in another version of the file. Only the totals are
   compared.

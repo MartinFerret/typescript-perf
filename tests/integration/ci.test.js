@@ -78,20 +78,15 @@ for (const major of [5, 6, 7]) {
       assert.equal(report.comparison.baseSha, p.base);
       assert.equal(report.comparison.compiler.major, major);
       const failure = report.comparison.failures.find((f) => f.startsWith("instantiations"));
-      assert.match(failure, /^instantiations grew by [\d.]+% \(\+[\d,]+\), above both limits, 5% and \+2,000\. If this growth is expected, raise the limit: --fail-on instantiations:5%,instantiations:\+2000 with higher values/);
+      assert.match(failure, /^instantiations grew by [\d.]+% \(\+[\d,]+\), above both limits, 1% and \+2,000\. If this growth is expected, raise the limit: --fail-on instantiations:1%,instantiations:\+2000 with higher values/);
       const inst = report.comparison.deltas.find((d) => d.metric === "instantiations");
       assert.ok(inst.delta > 2000 && inst.deltaPct > 100, `instantiations ${inst.base.median} → ${inst.head.median}`);
-      // Types grew by more than 5% too. On TypeScript 5 and 6 that is fewer than 500 types, and the floor
-      // keeps that rule quiet; TypeScript 7 creates more types for the same code and crosses both limits.
+      // Types grew by more than 1% too, but by fewer than 1,000 with every compiler: the floor keeps that
+      // rule quiet, and the instantiations are what catches the recursive type.
       const types = report.comparison.thresholds.find((t) => t.metric === "types");
-      if (major < 7) {
-        assert.deepEqual([types.status, types.exceeded], ["pass", { pct: true, abs: false }]);
-        assert.match(types.reason, /is above 5%, but \+\d+ is below the floor of \+500/);
-        assert.equal(report.comparison.failures.length, 1);
-      } else {
-        assert.deepEqual([types.status, types.exceeded], ["fail", { pct: true, abs: true }]);
-        assert.equal(report.comparison.failures.length, 2);
-      }
+      assert.deepEqual([types.status, types.exceeded], ["pass", { pct: true, abs: false }]);
+      assert.match(types.reason, /is above 1%, but \+\d+ is below the floor of \+1,000/);
+      assert.equal(report.comparison.failures.length, 1);
       const comment = readFileSync(path.join(out, "comment.md"), "utf8");
       assert.match(comment, /^<!-- typescript-perf -->/);
       assert.match(comment, /❌ Type-checking cost regression/);
@@ -144,7 +139,7 @@ for (const major of [5, 6, 7]) {
   });
 }
 
-test("an ordinary feature grows a small project by more than 5% and passes: the floors are not reached", async () => {
+test("an ordinary feature grows a small project by far more than 1% and passes: the floors are not reached", async () => {
   const p = project(6);
   try {
     p.pullRequest("pr-feature");
@@ -154,11 +149,11 @@ test("an ordinary feature grows a small project by more than 5% and passes: the 
     const c = read(r.out.report).comparison;
     for (const t of c.thresholds) {
       assert.deepEqual([t.status, t.exceeded], ["pass", { pct: true, abs: false }], t.metric);
-      assert.match(t.reason, /is above 5%, but \+\d+ is below the floor of \+[\d,]+$/);
+      assert.match(t.reason, /is above 1%, but \+\d+ is below the floor of \+[\d,]+$/);
     }
     assert.match(readFileSync(path.join(out, "comment.md"), "utf8"), /✅ Within limits\*\* \(types or instantiations grew\)/);
     // Without the floors, the same pull request fails on both metrics.
-    const strict = await measure(p, out, { FAIL_ON: "types:5%,instantiations:5%" });
+    const strict = await measure(p, out, { FAIL_ON: "types:1%,instantiations:1%" });
     assert.equal(strict.out.failed, "true");
     assert.equal(read(strict.out.report).comparison.failures.length, 2);
     assert.equal((await outcome(strict)).code, 1);
