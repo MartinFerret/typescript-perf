@@ -3,7 +3,7 @@
 All notable changes to typescript-perf. The JSON output follows its own schema version (`typescript-perf/v1`, see
 [docs/schema.md](docs/schema.md)).
 
-## Unreleased
+## [0.3.0] - 2026-12-02
 
 A CI mode that catches type-checking cost regressions on each pull request.
 
@@ -37,6 +37,9 @@ A CI mode that catches type-checking cost regressions on each pull request.
   not fail the job unless you add a rule for it.
 - GitHub Action: a comment that cannot be posted (a pull request from a fork has a read-only token) is a warning, no
   longer a failed job. The report is always in the job summary.
+- GitHub Action: the uploaded artifact also holds `comment.md` and `pr-number.txt`, so that a separate `workflow_run`
+  workflow can post the comment for pull requests from forks (documented in the README). The action does not use
+  `pull_request_target`, and the README advises against it.
 - The Markdown and terminal comparison tables have an "Absolute" column, and a table of the limits.
 
 ### Compatibility

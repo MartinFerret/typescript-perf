@@ -96,6 +96,7 @@ for (const major of [5, 6, 7]) {
       assert.match(comment, /^<!-- typescript-perf -->/);
       assert.match(comment, /❌ Type-checking cost regression/);
       assert.match(comment, /Base measured in this job/);
+      assert.ok(!existsSync(path.join(out, "pr-number.txt")), "no number outside a pull request event");
       assert.equal(git(p.repo, "worktree", "list").split("\n").length, 1, "temporary worktree removed");
       assert.equal(git(p.repo, "status", "--porcelain"), "", "the project is untouched");
       const failedJob = await outcome(first);
@@ -189,7 +190,8 @@ test("why: the declarations that created the extra types are in the report", asy
   try {
     p.pullRequest("pr-recursive");
     const out = path.join(p.dir, "out");
-    const r = await measure(p, out, { WHY: "true" });
+    const r = await measure(p, out, { WHY: "true", PR_NUMBER: "7" });
+    assert.equal(readFileSync(path.join(out, "pr-number.txt"), "utf8"), "7\n");
     assert.equal(r.code, 0, r.log);
     const report = read(r.out.report);
     assertSchema(assert, report);

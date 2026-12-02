@@ -105,6 +105,7 @@ runs:
         FAIL_ON: ${{ inputs.fail-on }}
         WHY: ${{ inputs.why }}
         TSC: ${{ inputs.tsc }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
         VERSION: ${{ inputs.version }}
         OUT: ${{ runner.temp }}/typescript-perf
       run: bash "$GITHUB_ACTION_PATH/action/measure.sh"
@@ -135,6 +136,7 @@ runs:
         path: |
           ${{ runner.temp }}/typescript-perf/*.json
           ${{ runner.temp }}/typescript-perf/comment.md
+          ${{ runner.temp }}/typescript-perf/pr-number.txt
         if-no-files-found: ignore
 
     - name: Outcome

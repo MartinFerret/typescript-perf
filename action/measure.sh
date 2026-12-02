@@ -8,7 +8,7 @@
 #   so that later pull requests find their base already measured.
 #
 # Inputs (environment): MODE (pr | snapshot), PROJECT, RUNS, FAIL_ON, WHY, TSC, VERSION,
-#   BASE_SHA or BASE_REF (pr), OUT (work directory; OUT/cache is the cached folder).
+#   BASE_SHA or BASE_REF (pr), PR_NUMBER (optional), OUT (work directory; OUT/cache is the cached folder).
 # TYPESCRIPT_PERF_CLI replaces `npx typescript-perf@VERSION` (the test suite uses it).
 set -euo pipefail
 
@@ -19,6 +19,8 @@ WHY="${WHY:-false}"
 GITHUB_OUTPUT="${GITHUB_OUTPUT:-/dev/null}"
 GITHUB_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 mkdir -p "$OUT/cache"
+# The pull request's number travels with the report, for a workflow_run workflow that posts the comment (forks).
+case "${PR_NUMBER:-}" in '' | *[!0-9]*) ;; *) echo "$PR_NUMBER" > "$OUT/pr-number.txt" ;; esac
 
 cli() {
   if [ -n "${TYPESCRIPT_PERF_CLI:-}" ]; then

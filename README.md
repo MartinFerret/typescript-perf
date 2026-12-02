@@ -395,6 +395,69 @@ Node 22.23.3. Counters are the same on any machine; the times are not.
 Outputs: `report` (path of the JSON report), `failed` (`"true"` or `"false"`), `base-source` (`cache`, `worktree`,
 or `none` outside pull requests).
 
+### Pull requests from forks
+
+A `pull_request` workflow triggered from a fork runs with a read-only token and no secrets, so it cannot comment.
+Do not switch it to `pull_request_target` to get a write token: that would run the fork's code (its `npm ci`, its
+tsconfig, its dependencies) with your repository's permissions. Split the work in two instead.
+
+The workflow above stays as it is, with `comment: false`. It runs the fork's code without any permission, and the
+action uploads the report as the `typescript-perf-report` artifact (`comment.md`, the JSON files, and
+`pr-number.txt`):
+
+```yaml
+      - uses: MartinFerret/typescript-perf@v0.3.0
+        with:
+          comment: false
+```
+
+A second workflow runs after it, from your default branch, with write access. It never checks out or runs the pull
+request's code: it only reads the artifact and posts it.
+
+```yaml
+# .github/workflows/typescript-perf-comment.yml
+name: typescript-perf comment
+on:
+  workflow_run:
+    workflows: [typescript-perf]
+    types: [completed]
+permissions:
+  actions: read
+  pull-requests: write
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: typescript-perf-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: report
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The artifact was produced by the fork's run: treat it as data. The number must be a number,
+          # and must be the pull request this run was for.
+          pr=$(cat report/pr-number.txt)
+          case "$pr" in '' | *[!0-9]*) echo "::error::not a pull request number"; exit 1 ;; esac
+          [ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" = "$HEAD_SHA" ] || { echo "::error::pull request $pr is not at $HEAD_SHA"; exit 1; }
+          id=$(gh api "repos/$REPO/issues/$pr/comments" --paginate --jq '.[] | select(.body | startswith("<!-- typescript-perf -->")) | .id' | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@report/comment.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -F body=@report/comment.md > /dev/null
+          fi
+```
+
+The text of the comment comes from the fork's run, so a fork can make it say anything: that is all it can do. The
+job's pass or fail status is still decided in the first workflow. This second workflow is given as a pattern: it is
+not part of the action and is not covered by its tests.
+
 ### Thresholds
 
 A rule is `metric:N%` (growth relative to the base) or `metric:+N` (growth in the metric's own unit). **Two rules on
@@ -491,7 +554,7 @@ is 1% there. Check time depends on the runner, so give it a generous margin or l
   spread of the runs, so keep `runs` at 2 or more with TypeScript 7.
 - **Times.** With a cached base, time and memory are informative only. To compare times, use `compare <ref>`.
 - **Pull requests from forks** get a read-only token: the comment is not posted (a warning says so), the job summary
-  and the pass or fail status still work.
+  and the pass or fail status still work. To get the comment too, see [pull requests from forks](#pull-requests-from-forks).
 - **Very large projects.** 5% of tens of millions of instantiations is more than one costly type adds. Use an
   absolute limit there (see [thresholds](#thresholds)).
 - **Adding a file with TypeScript 7** can move the counters of the rest of the program: on type-fest, one added test
