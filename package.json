@@ -1,6 +1,6 @@
 {
   "name": "typescript-perf",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Find out why TypeScript is slow on your project, with fixes proven on your own code. Works with TypeScript 5, 6 and 7.",
   "type": "module",
   "bin": {

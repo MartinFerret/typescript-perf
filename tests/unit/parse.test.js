@@ -111,3 +111,42 @@ test("an error line that looks like 'Key: value' is not a statistic", () => {
   assert.equal(parseDiagnostics(out).checkTimeMs, 100);
   assert.deepEqual(parseErrors(out), ["src/a.ts(1,7): error TS2322: Type 'number' is not assignable to type 'string'."]);
 });
+
+/* The counters the CI mode compares. Each compiler prints the same five labels for them,
+   in a block whose other lines differ: the differences below are the real ones. */
+const counter = (text, label) => Number(text.match(new RegExp(`^${label}:\\s+(\\d+)K?$`, "m"))?.[1]);
+
+for (const ver of VERSIONS) {
+  test(`${ver}: Types, Instantiations, Symbols, Memory used and Check time are read as printed`, () => {
+    const text = data(ver, "mapped-as.diagnostics.txt");
+    const m = parseDiagnostics(text);
+    assert.equal(m.types, counter(text, "Types"));
+    assert.equal(m.instantiations, counter(text, "Instantiations"));
+    assert.equal(m.symbols, counter(text, "Symbols"));
+    assert.ok(m.symbols > 10000 && m.types > 10000);
+    assert.equal(m.memoryMB, Math.round((counter(text, "Memory used") / 1024) * 10) / 10);
+    assert.equal(m.checkTimeMs, Number(text.match(/^Check time:\s+([\d.]+)s$/m)[1]) * 1000);
+  });
+}
+
+test("what differs between 5.9, 6.0 and 7.0 in --extendedDiagnostics", () => {
+  const raw = (ver) => parseDiagnostics(data(ver, "mapped-as.diagnostics.txt")).raw;
+  const [five, six, seven] = VERSIONS.map(raw);
+  // 5.9 and 6.0: lines per category, caches, I/O; 6.0 no longer prints "ResolveLibrary time".
+  for (const r of [five, six]) for (const k of ["Lines of Library", "Assignability cache size", "I/O Read time", "Program time", "printTime time"]) assert.ok(k in r, k);
+  assert.ok("ResolveLibrary time" in five);
+  assert.ok(!("ResolveLibrary time" in six));
+  // 7.0: one "Lines" total, "Memory allocs" and "Config time", none of the cache or I/O lines.
+  for (const k of ["Lines", "Memory allocs", "Config time"]) assert.ok(k in seven, k);
+  for (const k of ["Lines of Library", "Assignability cache size", "I/O Read time", "Program time", "printTime time", "ResolveLibrary time"]) assert.ok(!(k in seven), k);
+  // Times: two decimals of a second on 5.9/6.0 (10 ms steps), three on 7.0 (1 ms steps).
+  assert.match(five["Check time"], /^\d+\.\d{2}s$/);
+  assert.match(six["Check time"], /^\d+\.\d{2}s$/);
+  assert.match(seven["Check time"], /^\d+\.\d{3}s$/);
+  // 6.0 and 7.0 print no "Check time" at all when tsconfig errors stop the check; 5.9 accepts that tsconfig.
+  const stopped = (ver) => parseDiagnostics(data(ver, "ts7-options.diagnostics.txt")).raw;
+  assert.ok("Check time" in stopped("5.9"));
+  assert.ok(!("Check time" in stopped("6.0")) && !("Check time" in stopped("7.0")));
+  // The same program gives different counters with each compiler: snapshots of different versions are not comparable.
+  assert.equal(new Set([five, six, seven].map((r) => r["Instantiations"])).size, 3);
+});

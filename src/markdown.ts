@@ -1,4 +1,5 @@
-import { mb, num, rangeNum, rangeTime, time } from "./format.js";
+import { fmtMetric, grewInTypeWork, mb, METRIC_NAMES, notJudged, num, rangeNum, rangeTime, signedAbs, time } from "./format.js";
+import { limitText } from "./thresholds.js";
 import { spreadPct } from "./stats.js";
 import type { Report } from "./types.js";
 
@@ -11,20 +12,38 @@ export function renderMarkdown(r: Report): string {
   const out: string[] = ["<!-- typescript-perf -->", "### typescript-perf"];
   if (r.comparison) {
     const c = r.comparison;
-    out.push("", `Compared with \`${c.baseRef}\` (${c.baseSha.slice(0, 7)}), TypeScript ${c.compiler.version}, ${c.runs} interleaved runs per side.`, "");
-    out.push("| Metric | Base | This PR | Change | |", "|---|---:|---:|---:|---|");
-    const names: Record<string, string> = { checkTimeMs: "Check time", totalTimeMs: "Total time", memoryMB: "Memory (compiler)", types: "Types", instantiations: "Instantiations", files: "Files" };
+    const failed = c.failures.length > 0 || Boolean(r.budget && !r.budget.passed);
+    out.push("", failed ? "**❌ Type-checking cost regression**" : grewInTypeWork(c) ? `**✅ ${c.thresholds?.length ? "Within limits" : "No limit set"}** (types or instantiations grew)` : "**✅ No regression**");
+    const sha = (x?: string) => (x ? ` (${x.slice(0, 7)})` : "");
+    const runs = c.base.runs === c.head.runs ? `${c.head.runs} run${c.head.runs === 1 ? "" : "s"} per side` : `${c.base.runs} and ${c.head.runs} runs`;
+    out.push(
+      "",
+      c.source === "snapshots"
+        ? `Snapshots \`${c.baseRef}\`${sha(c.baseSha)} → \`${c.headRef ?? "head"}\`${sha(c.headSha)}, TypeScript ${c.compiler.version}, ${runs}.`
+        : `Compared with \`${c.baseRef}\` (${c.baseSha.slice(0, 7)}), TypeScript ${c.compiler.version}, ${c.runs} interleaved runs per side.`,
+      "",
+    );
+    out.push("| Metric | Base | This PR | Change | Absolute | |", "|---|---:|---:|---:|---:|---|");
     for (const d of c.deltas) {
-      const f = d.metric.endsWith("Ms") ? time : d.metric === "memoryMB" ? mb : num;
-      const status = d.withinNoise ? "within noise" : d.delta > 0 ? "🔺 worse" : d.delta < 0 ? "✅ better" : "same";
-      out.push(`| ${names[d.metric] ?? d.metric} | ${f(d.base.median)} | ${f(d.head.median)} | ${d.deltaPct > 0 ? "+" : ""}${d.deltaPct}% | ${status} |`);
+      const f = fmtMetric(d.metric);
+      const name = d.metric === "memoryMB" ? "Memory (compiler)" : (METRIC_NAMES[d.metric] ?? d.metric);
+      const status = d.delta === 0 ? "same" : notJudged(c, d) ? `${notJudged(c, d)}, not judged` : d.withinNoise ? "within noise" : d.delta > 0 ? "🔺 higher" : "✅ lower";
+      out.push(`| ${name} | ${f(d.base.median)} | ${f(d.head.median)} | ${d.deltaPct > 0 ? "+" : ""}${d.deltaPct}% | ${signedAbs(d.metric, d.delta)} | ${status} |`);
     }
+    if (c.thresholds?.length) {
+      out.push("", "| Limit (`fail-on`) | Change | Allowed | Result |", "|---|---:|---:|---|");
+      for (const t of c.thresholds) {
+        const icon = t.status === "fail" ? "❌" : t.status === "skipped" ? "➖" : "✅";
+        out.push(`| ${METRIC_NAMES[t.metric] ?? t.metric} | ${t.deltaPct > 0 ? "+" : ""}${t.deltaPct}% (${signedAbs(t.metric, t.delta)}) | ${limitText(t)} | ${icon} ${t.reason} |`);
+      }
+    }
+    for (const w of c.warnings ?? []) out.push("", `> ${w}`);
     if (c.attribution?.length) {
       out.push("", "<details><summary>Where the instantiations changed</summary>", "", "| Declaration | Where | Change |", "|---|---|---:|");
       for (const a of c.attribution.slice(0, 10)) out.push(`| \`${a.name}\` | \`${a.line ? `${a.file}:${a.line}` : a.file}\` | ${a.delta > 0 ? "+" : ""}${num(a.delta)} |`);
       out.push("", "</details>");
     }
-    if (c.failures.length) out.push("", `**Failed:** ${c.failures.join("; ")}`);
+    if (c.failures.length) out.push("", ...c.failures.map((f) => `**Failed:** ${f}`));
   }
   if (r.budget) {
     const b = r.budget;
@@ -42,6 +61,7 @@ export function renderMarkdown(r: Report): string {
     if (m.total.memoryMB) out.push(`| Memory (compiler) | ${mb(m.total.memoryMB.median)} | |`);
     if (m.total.types) out.push(`| Types | ${num(m.total.types.median)} | ${rangeNum(m.total.types) || "1 run"} |`);
     if (m.total.instantiations) out.push(`| Instantiations | ${num(m.total.instantiations.median)} | ${rangeNum(m.total.instantiations) || "1 run"} |`);
+    if (m.total.symbols) out.push(`| Symbols | ${num(m.total.symbols.median)} | ${rangeNum(m.total.symbols) || "1 run"} |`);
   }
   if (r.ts7) {
     const t = r.ts7;

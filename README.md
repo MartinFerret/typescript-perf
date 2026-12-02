@@ -35,18 +35,18 @@ left the compiler's diagnostics byte-identical. Everything else is labelled for 
 | **Fixes proven on your code** | Fixes are applied in a temporary configuration, measured again, and the diagnostics compared byte for byte. |
 | **Honest numbers** | Medians over several runs, with min, max and noise. A difference counts only when it is outside the noise. |
 | **TypeScript 5, 6 and 7** | Formats tested against real outputs of 5.9, 6.0 and 7.0. TypeScript 7 flags such as `--checkers` are detected, never assumed. |
-| **Built for CI** | Compare a branch with `main`, set budgets, post one pull-request comment, read stable JSON (`typescript-perf/v1`). |
+| **Built for CI** | Catch type-checking regressions on every pull request: snapshots, limits in % and in absolute, one pull-request comment, stable JSON (`typescript-perf/v1`). |
 | **Safe** | Read-only on your project. Uses the compiler CLI only, never its API, so it measures exactly what your `tsc` does. |
 
 ## Contents
 
 - [Quick start](#quick-start)
 - [What you get](#what-you-get): terminal, HTML report, JSON, Markdown
-- [Commands](#commands): `typescript-perf`, `why`, `compare`, `budget`, `ts7`
+- [Commands](#commands): `typescript-perf`, `why`, `compare`, `snapshot`, `budget`, `ts7`
 - [Findings and patterns](#findings-and-patterns)
 - [Benchmarks](#benchmarks)
 - [How it works](#how-it-works) and [what the results guarantee](#what-the-results-guarantee)
-- [In CI](#in-ci): GitHub Action, other CI, budgets
+- [In CI](#in-ci): GitHub Action, thresholds, other CI, budgets, known limits
 - [Reading the numbers](#reading-the-numbers)
 - [Configuration](#configuration) · [JSON and API](#json-and-api) · [Compatibility](#compatibility)
 - [Troubleshooting](#troubleshooting) · [FAQ](#faq)
@@ -145,6 +145,26 @@ typescript-perf compare origin/main --fail-on instantiations:5%,checkTimeMs:15%
 typescript-perf compare origin/main --why     # which declarations created the extra types
 ```
 
+This is the mode to use on your machine, and the only one that compares **times** fairly.
+
+### `typescript-perf snapshot` and `compare <base.json> <head.json>`: the same check, in two steps
+
+`snapshot` measures the project and writes the numbers to a file: types, instantiations, symbols, memory used, check
+time, the TypeScript version and the commit. `compare` then reads two snapshots and runs no compiler, so the base can
+be measured once, on another job, and kept in a cache. This is what the [GitHub Action](#github-action) does.
+
+```sh
+typescript-perf snapshot --out head.json                      # the working tree
+typescript-perf snapshot --ref origin/main --out base.json    # a git ref, in a temporary worktree
+typescript-perf compare base.json head.json --fail-on instantiations:5%,instantiations:+2000
+typescript-perf snapshot --why --out head.json                # also record the types created per declaration
+```
+
+Types, instantiations and symbols do not depend on the machine, so two snapshots taken on different runners compare
+exactly. Times and memory are compared only when both snapshots come from the same machine and CI run. Otherwise
+they are shown and not judged. Two snapshots taken with different TypeScript versions are not compared at all: the
+same code gives different counters with each compiler (see [Compatibility](#compatibility)).
+
 ### `typescript-perf budget`: limits for CI
 
 ```sh
@@ -173,8 +193,10 @@ typescript-perf ts7 --tsc7 path/to/tsc       # or point to it
 | `--tsc7 <path>` | TypeScript 7 compiler for `ts7` |
 | `--no-findings` | measure only |
 | `--no-trace` | skip the trace: faster, but no barrel finding |
-| `--why` | `compare`: attribute the change to declarations |
-| `--fail-on <rules>` | `compare`: exit 1 above these growths, e.g. `instantiations:5%` |
+| `--why` | `compare <ref>`, `snapshot`: attribute the change to declarations |
+| `--fail-on <rules>` | `compare`: exit 1 above these growths, e.g. `instantiations:5%,instantiations:+2000` ([thresholds](#thresholds)) |
+| `--out <file>` | `snapshot`: where to write the snapshot |
+| `--ref <ref>` | `snapshot`: measure a git ref instead of the working tree |
 | `--open` | `why`: keep the trace for Perfetto |
 | `--html` · `--html-out <path>` · `--no-open` | HTML report |
 | `--json` · `--json-file <path>` | JSON report |
@@ -292,7 +314,10 @@ flowchart LR
 ```yaml
 # .github/workflows/typescript-perf.yml
 name: typescript-perf
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [main]   # records the snapshot that later pull requests compare with
 permissions:
   contents: read
   pull-requests: write
@@ -304,26 +329,203 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: MartinFerret/typescript-perf@v0.2.1
-        with:
-          fail-on: instantiations:5%
+      - uses: MartinFerret/typescript-perf@v0.3.0
 ```
 
-It compares the pull request with its base branch, checks the budget when `typescript-perf.config.ts` has one, keeps
-**one** comment up to date on the pull request, and uploads the JSON report as an artifact.
+On a pull request, the action:
+
+1. takes a snapshot of the pull request (GitHub's merge commit);
+2. gets the snapshot of the base commit from the Actions cache. If the cache has none, or one that does not fit
+   (another commit, another TypeScript version, an unreadable file), it measures the base commit in a git worktree.
+   **The cache is only a shortcut: it never fails the job**;
+3. compares the two, keeps **one** comment up to date on the pull request, writes the same report to the job
+   summary, and uploads the JSON files as an artifact;
+4. fails the job when a [threshold](#thresholds) is crossed, or when `typescript-perf.config.ts` has a budget and it
+   is exceeded.
+
+On any other event (the `push` to `main` above), it only records a snapshot of that commit in the cache. The `push`
+trigger is optional: without it, each pull request measures its base once and reuses it on later pushes.
+
+<details><summary>What the comment looks like when a pull request adds a costly type</summary>
+
+> **❌ Type-checking cost regression**
+>
+> Snapshots `base.json` (7ec89f6) → `head.json` (6fe6d2d), TypeScript 6.0.3, 3 runs per side.
+>
+> | Metric | Base | This PR | Change | Absolute | |
+> |---|---:|---:|---:|---:|---|
+> | Check time | 80 ms | 90 ms | +12.5% | +10 ms | 🔺 higher |
+> | Total time | 140 ms | 150 ms | +7.14% | +10 ms | within noise |
+> | Memory (compiler) | 33 MB | 40 MB | +18.62% | +6 MB | 🔺 higher |
+> | Types | 3,359 | 3,816 | +13.61% | +457 | 🔺 higher |
+> | Instantiations | 1,181 | 4,940 | +318.29% | +3,759 | 🔺 higher |
+> | Symbols | 8,140 | 8,392 | +3.1% | +252 | 🔺 higher |
+> | Files | 60 | 61 | +1.67% | +1 | 🔺 higher |
+>
+> | Limit (`fail-on`) | Change | Allowed | Result |
+> |---|---:|---:|---|
+> | Types | +13.61% (+457) | 1% and +1,000 | ✅ +13.61% is above 1%, but +457 is below the floor of +1,000 |
+> | Instantiations | +318.29% (+3,759) | 1% and +2,000 | ❌ above both limits, 1% and +2,000 |
+>
+> **Failed:** instantiations grew by 318.29% (+3,759), above both limits, 1% and +2,000. If this growth is expected,
+> raise the limit: --fail-on instantiations:1%,instantiations:+2000 with higher values (the fail-on input of the
+> GitHub Action).
+
+With `why: true`, the comment also lists the declarations that created the extra types (here `Paths`, at
+`src/paths.ts:3`, first).
+
+This is the real output for the pull request in `tests/fixtures/ci-mini.pr-recursive`, on an Apple M3 Pro with
+Node 22.23.3. Counters are the same on any machine; the times are not.
+
+</details>
 
 | Input | Default | |
 |---|---|---|
 | `project` | `tsconfig.json` | tsconfig, relative to `working-directory` |
 | `working-directory` | `.` | where `node_modules` and the tsconfig are |
-| `runs` | `3` | runs per side |
-| `base` | the PR's base branch | ref to compare with |
-| `fail-on` | none | e.g. `instantiations:5%,checkTimeMs:15%` |
+| `runs` | `3` | measured runs per snapshot, after a warm-up run |
+| `base` | the PR's base commit | ref to compare with |
+| `fail-on` | `types:1%,types:+1000,instantiations:1%,instantiations:+2000` | see [thresholds](#thresholds). `none`: report only |
 | `fail-on-budget` | `true` | fail the job when the budget is exceeded |
 | `comment` | `true` | post or update the pull-request comment |
-| `why` | `false` | attribute instantiation changes to declarations (slower) |
+| `why` | `false` | show which declarations created the extra types (one more compile per snapshot) |
+| `tsc` | the project's TypeScript | compiler to measure with, e.g. a TypeScript 7 installed under another name |
+| `cache` | `true` | keep snapshots in the Actions cache |
+
+Outputs: `report` (path of the JSON report), `failed` (`"true"` or `"false"`), `base-source` (`cache`, `worktree`,
+or `none` outside pull requests).
+
+### Pull requests from forks
+
+A `pull_request` workflow triggered from a fork runs with a read-only token and no secrets, so it cannot comment.
+Do not switch it to `pull_request_target` to get a write token: that would run the fork's code (its `npm ci`, its
+tsconfig, its dependencies) with your repository's permissions. Split the work in two instead.
+
+The workflow above stays as it is, with `comment: false`. It runs the fork's code without any permission, and the
+action uploads the report as the `typescript-perf-report` artifact (`comment.md`, the JSON files, and
+`pr-number.txt`):
+
+```yaml
+      - uses: MartinFerret/typescript-perf@v0.3.0
+        with:
+          comment: false
+```
+
+A second workflow runs after it, from your default branch, with write access. It never checks out or runs the pull
+request's code: it only reads the artifact and posts it.
+
+```yaml
+# .github/workflows/typescript-perf-comment.yml
+name: typescript-perf comment
+on:
+  workflow_run:
+    workflows: [typescript-perf]
+    types: [completed]
+permissions:
+  actions: read
+  pull-requests: write
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: typescript-perf-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: report
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The artifact was produced by the fork's run: treat it as data. The number must be a number,
+          # and must be the pull request this run was for.
+          pr=$(cat report/pr-number.txt)
+          case "$pr" in '' | *[!0-9]*) echo "::error::not a pull request number"; exit 1 ;; esac
+          [ "$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" = "$HEAD_SHA" ] || { echo "::error::pull request $pr is not at $HEAD_SHA"; exit 1; }
+          id=$(gh api "repos/$REPO/issues/$pr/comments" --paginate --jq '.[] | select(.body | startswith("<!-- typescript-perf -->")) | .id' | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@report/comment.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -F body=@report/comment.md > /dev/null
+          fi
+```
+
+The text of the comment comes from the fork's run, so a fork can make it say anything: that is all it can do. The
+job's pass or fail status is still decided in the first workflow. This second workflow is given as a pattern: it is
+not part of the action and is not covered by its tests.
+
+### Thresholds
+
+A rule is `metric:N%` (growth relative to the base) or `metric:+N` (growth in the metric's own unit). **Two rules on
+the same metric are one limit with a floor: the metric fails only when its growth is above both.** `metric:5`, without
+`%`, is read as 5%, as it always was.
+
+```sh
+--fail-on instantiations:5%                         # fails above +5%
+--fail-on instantiations:+50000                     # fails above +50,000 instantiations
+--fail-on instantiations:5%,instantiations:+2000    # fails above +5% and above +2,000
+--fail-on types:5%,checkTimeMs:20%                  # any metric: types, instantiations, symbols, files, checkTimeMs, totalTimeMs, memoryMB
+```
+
+The report shows both values for every metric, and for each rule which limit was or was not reached, for example
+`+13.61% is above 1%, but +457 is below the floor of +1,000`. A failure says what was exceeded, by how much, and what to
+change. The command line has no default: `compare` fails only on the rules you give (or on `failOn` in
+`typescript-perf.config.ts`). The GitHub Action applies
+`types:1%,types:+1000,instantiations:1%,instantiations:+2000` unless `fail-on` says otherwise.
+
+**Check time never fails by default.** It is shown, but it depends on the runner: add `checkTimeMs:20%` only if your
+runners are steady. When the base snapshot comes from the cache it was measured on another machine, and a rule on
+time or memory is then skipped and reported as skipped.
+
+**Why 1%, and why floors of 1,000 types and 2,000 instantiations.** A percentage alone fails small projects on
+ordinary work, and a floor alone means nothing on a large one. The defaults were set on two projects:
+`tests/fixtures/ci-mini` (3,357 types and 1,181 instantiations with TypeScript 5.9.3) and type-fest (its full test
+suite at commit `50dae0b`: 9,573,993 types and 36,347,820 instantiations with TypeScript 7.0.2).
+
+| Change | Types | Instantiations | With the default limits |
+|---|---:|---:|---|
+| ci-mini: rename, comment, one plain function | 0 | 0 | passes |
+| ci-mini: an ordinary feature (an interface, `Partial`, `Pick`, five functions) | +359 (+10.69%) | +801 (+67.82%) | passes: above 1%, below both floors |
+| ci-mini: a recursive type building every settings path, used at 40 call sites | +457 (+13.61%) | +3,759 (+318.29%) | **fails** on instantiations |
+| the same recursive type with TypeScript 7.0.2 | +949 (+14.92%) | +5,881 (+293.9%) | **fails** on instantiations |
+| type-fest: the same commit measured twice, largest gap over 12 commits | 33 | 307 | passes: run-to-run variation |
+| type-fest: 11 consecutive pairs of commits, the largest (`916ed24` → `80b7baa`) | +45,907.5 (+0.49%) | +230,544.5 (+0.64%) | all 11 pass |
+| type-fest: a 1,601-line test file with 40 deep `Paths` / `Get` types added on `50dae0b` | +31,484 (+0.33%) | +428,684 (+1.18%) | **fails** on instantiations |
+
+The half values are medians of two runs that differed.
+
+- **1%** separates what type-fest's own history does (at most +0.64% between two commits) from a deliberately costly
+  file (+1.18%).
+- **The floors** let ordinary work through on a small project (359 types, 801 instantiations) and stop the costly
+  type through its instantiations (3,759). They also cover the compiler's own variation, below.
+- **TypeScript 7 is not deterministic on these counters.** Type-checking runs in parallel, and the same commit
+  measured twice gave up to 33 types and 307 instantiations of difference on type-fest. TypeScript 5 and 6 give
+  identical counters on every run. The floors are 30 times and 6.5 times that variation, so it cannot fail a job by
+  itself.
+
+**On a large repository, set the absolute limits for your project.** The defaults are a starting point. On type-fest,
+1% is 363,478 instantiations: a pull request can add a lot before it fails. An absolute limit alone catches less, but
+it has to fit the project: `instantiations:+100000` fails the costly file above, and it would also have failed 3 of
+the 11 real pairs of commits (+230,544.5, +127,287 and +109,910.5). Measure a few of your own merged pull requests
+with `snapshot --ref`, then choose a limit above what they add. If your project is small and you want every +1% to
+fail, drop the floors: `fail-on: types:1%,instantiations:1%`.
 
 ### Any other CI
+
+```sh
+# On the base branch (or from a cache keyed by its commit):
+npx typescript-perf snapshot --out base.json
+# On the pull request:
+npx typescript-perf snapshot --out head.json
+npx typescript-perf compare base.json head.json --fail-on types:1%,types:+1000,instantiations:1%,instantiations:+2000 \
+  --markdown --json-file typescript-perf.json > comment.md
+```
+
+Or, in one job with the full git history, with interleaved runs:
 
 ```sh
 npx typescript-perf compare origin/main --fail-on instantiations:5% --markdown --json-file typescript-perf.json
@@ -348,6 +550,35 @@ export default defineConfig({
 **Gate on counters, not on time.** Types and instantiations do not depend on the machine: on TypeScript 5/6 they are
 identical from run to run. On 7, parallel checking can make them vary slightly, so the default tolerance for counters
 is 1% there. Check time depends on the runner, so give it a generous margin or leave it out.
+
+### Known limits of the CI mode
+
+- **The base's dependencies.** When the base is measured in a worktree, it uses the pull request's `node_modules`. A
+  pull request that upgrades a typed dependency is then compared with a base that already has the upgrade. A snapshot
+  recorded by the `push` trigger does not have this limit: it was measured with the base's own install.
+- **TypeScript upgrades.** Counters depend on the compiler version. When a pull request changes the TypeScript
+  version, a cached base is discarded and measured again with the new compiler, so the comparison shows the effect of
+  the code, not of the upgrade. Outside the action, `compare` refuses to judge two snapshots of different versions.
+- **TypeScript 7 counters vary between runs** (parallel checking): up to 33 types and 307 instantiations on the same
+  type-fest commit. A change is judged only outside the spread of the runs, so keep `runs` at 2 or more with
+  TypeScript 7. The default floors cover this variation.
+- **Times.** With a cached base, time and memory are informative only. To compare times, use `compare <ref>`.
+- **Pull requests from forks** get a read-only token: the comment is not posted (a warning says so), the job summary
+  and the pass or fail status still work. To get the comment too, see [pull requests from forks](#pull-requests-from-forks).
+- **Very large projects.** 1% of tens of millions of instantiations is still a lot, and an absolute limit has to be
+  chosen for each project (see [thresholds](#thresholds)).
+- **The Actions cache has not run in CI yet.** The cache path was tested by keeping the cache folder between two local
+  runs of the action's scripts. `actions/cache` itself, its keys and its scopes have not been exercised on GitHub's
+  runners. If it misbehaves, the base is measured in the job, and `cache: false` turns it off.
+- **Adding a file with TypeScript 7** can move the counters of the rest of the program: on type-fest, one added test
+  file changed `Types` by −23,372 in one measurement and +31,484 in another version of the file. Only the totals are
+  compared.
+- **`why` counts types created per declaration**, not instantiations, and records the 500 largest declarations per
+  snapshot. A declaration below that cut on one side is left out of the attribution rather than guessed.
+- **Project references** (`tsc -b`) are measured as a whole. The limits apply to the total, not to each project.
+- **Windows runners** are not tested. The action's scripts are bash, which GitHub's Windows runners provide.
+- The action has been tested by running its scripts locally on a git repository, with the real compilers and a
+  stand-in for the GitHub API (`tests/integration/ci.test.js`). It has not yet run on GitHub's runners.
 
 ## Reading the numbers
 
@@ -377,6 +608,7 @@ export default defineConfig({
   runs: 5,                      // default number of runs
   warmup: true,                 // discard a first run
   budget: { instantiations: 1_250_000 },
+  failOn: ["instantiations:5%", "instantiations:+2000"], // default --fail-on of compare
 });
 ```
 
@@ -385,7 +617,7 @@ Command-line options take precedence.
 ## JSON and API
 
 ```ts
-import { analyze, why, compare, measure, checkBudget, ts7Report, renderHtml } from "typescript-perf";
+import { analyze, why, compare, snapshot, compareSnapshots, measure, checkBudget, ts7Report, renderHtml } from "typescript-perf";
 
 const report = await analyze({ cwd: "packages/web", runs: 5 });
 for (const f of report.findings ?? []) {
@@ -405,6 +637,22 @@ test suite.
 | Node | 20 and later | 20, 22 |
 | OS | Linux, macOS, Windows (best effort) | Ubuntu, macOS |
 | Projects | single tsconfig, project references (`tsc -b`), incremental (Next.js), monorepo packages via `-p` | fixtures for each |
+
+What `--extendedDiagnostics` prints is not the same in each compiler. The differences below were observed on the
+same project (`tests/fixtures/mapped-as`) with 5.9.3, 6.0.3 and 7.0.2, and each one has a test:
+
+| | 5.9.3 | 6.0.3 | 7.0.2 |
+|---|---|---|---|
+| `Types`, `Instantiations`, `Symbols`, `Memory used`, `Check time` | printed | printed | printed |
+| Lines | six `Lines of ...` categories | six `Lines of ...` categories | one `Lines` total |
+| Times | 10 ms steps (`0.59s`) | 10 ms steps (`0.67s`) | 1 ms steps (`0.252s`) |
+| Only in this version | `ResolveLibrary time` | | `Memory allocs`, `Config time` |
+| Cache sizes, `I/O Read time`, `Program time`, `printTime time` | printed | printed | not printed |
+| `Check time` when tsconfig errors stop the check (`tests/fixtures/ts7-options`) | no such error with 5.9.3: printed | **omitted** | **omitted** |
+| Types / instantiations for that project | 19,529 / 46,533 | 30,822 / 68,815 | 36,716 / 77,931 |
+
+The last row is why two snapshots are compared only when they were taken with the same TypeScript version. With
+7.0.2 the counters also depend on `--singleThreaded` (31,196 / 68,906 for that project) and on `--checkers`.
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -9,7 +9,7 @@ import { bold, cyan, dim, green, red, setColor } from "./color.js";
 import { loadConfig, renderConfigFile } from "./config.js";
 import { VERSION } from "./constants.js";
 import { detectCompiler, resolveProject } from "./detect.js";
-import { analyze, compare, measure, report, ts7Report, why } from "./index.js";
+import { analyze, compare, compareSnapshots, measure, report, snapshot, ts7Report, why } from "./index.js";
 import { checkBudget } from "./budget.js";
 import { renderHtml } from "./html.js";
 import { renderMarkdown } from "./markdown.js";
@@ -22,7 +22,9 @@ const HELP = `typescript-perf ${VERSION}: what your TypeScript types cost, why, 
 Usage (tsperf is a shorter name for the same command)
   tsperf [options]                 measure the type-check and list verified findings
   tsperf why [options]             where the check time goes (one trace)
-  tsperf compare <ref> [options]   working tree vs a git ref (e.g. origin/main)
+  tsperf compare <ref> [options]   working tree vs a git ref (e.g. origin/main), interleaved runs
+  tsperf snapshot --out <file>     measure and write the numbers to a file (--ref <ref>: measure a git ref)
+  tsperf compare <base.json> <head.json>   compare two snapshots, no compiler run (for CI)
   tsperf budget [options]          fail when the project exceeds its budget
   tsperf budget --init             write typescript-perf.config.ts from the current numbers
   tsperf ts7 [options]             current TypeScript vs TypeScript 7 on this project
@@ -35,8 +37,11 @@ Options
       --tsc7 <path>      TypeScript 7 binary for \`ts7\` (default: @typescript/native-preview)
       --no-findings      measure only
       --no-trace         skip the trace (faster; no trace-based findings)
-      --why              compare: attribute the instantiation delta to declarations
-      --fail-on <rules>  compare: exit 1 when a metric grows more, e.g. instantiations:5%,checkTimeMs:10%
+      --why              compare, snapshot: attribute the instantiation delta to declarations
+      --fail-on <rules>  compare: exit 1 when a metric grows more, e.g. instantiations:5%,instantiations:+2000
+                         metric:N% is relative, metric:+N absolute; both on one metric: it must exceed both
+      --out <file>       snapshot: where to write the snapshot (JSON)
+      --ref <ref>        snapshot: measure this git ref instead of the working tree
       --open             why: keep the trace and print how to open it in Perfetto
       --json             JSON output (schema typescript-perf/v1)
       --markdown         Markdown output (for a PR comment)
@@ -51,7 +56,18 @@ Exit codes: 0 ok, 1 budget exceeded or --fail-on crossed, 2 usage or compiler er
 Docs: https://github.com/MartinFerret/typescript-perf
 `;
 
-const COMMANDS = new Set(["analyze", "why", "compare", "budget", "ts7"]);
+const COMMANDS = new Set(["analyze", "why", "compare", "budget", "ts7", "snapshot"]);
+
+/** Read a snapshot file, with an error that says which file and why. */
+function readSnapshot(cwd: string, file: string): Report {
+  const abs = path.resolve(cwd, file);
+  if (!existsSync(abs)) fail(`snapshot not found: ${file}`);
+  try {
+    return JSON.parse(readFileSync(abs, "utf8")) as Report;
+  } catch (e) {
+    fail(`${file} is not valid JSON: ${(e as Error).message}`);
+  }
+}
 
 function fail(message: string, code = 2): never {
   const [first, ...rest] = message.split("\n");
@@ -86,6 +102,8 @@ async function main(): Promise<number> {
         why: { type: "boolean" },
         "fail-on": { type: "string", multiple: true },
         open: { type: "boolean" },
+        out: { type: "string" },
+        ref: { type: "string" },
         init: { type: "boolean" },
         force: { type: "boolean" },
         json: { type: "boolean" },
@@ -159,9 +177,30 @@ async function main(): Promise<number> {
       out(r);
       return 0;
     }
+    case "snapshot": {
+      const r = await snapshot({ ...common, ref: v.ref, why: v.why });
+      if (v.out) {
+        const file = path.resolve(cwd, v.out);
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify(r, null, 2) + "\n");
+      }
+      out(r);
+      if (v.out) process.stderr.write(`${green("✔")} Snapshot written: ${cyan(v.out)}\n`);
+      return 0;
+    }
     case "compare": {
-      const ref = rest[0] ?? fail("compare needs a git ref, e.g. typescript-perf compare origin/main");
-      const c = await compare({ ...common, ref, why: v.why, failOn: v["fail-on"] });
+      const failOn = v["fail-on"] ?? cfg.failOn;
+      if (rest.length >= 2) {
+        if (rest.length > 2) fail("compare takes one git ref, or two snapshot files");
+        const c = compareSnapshots(readSnapshot(cwd, rest[0]), readSnapshot(cwd, rest[1]), { baseLabel: path.basename(rest[0]), headLabel: path.basename(rest[1]), failOn });
+        let budget: ReturnType<typeof checkBudget> | undefined;
+        if (loaded?.config.budget) budget = checkBudget(c.head, loaded.config.budget, loaded.path);
+        out(report("compare", { comparison: c, budget }));
+        return c.failures.length || (budget && !budget.passed) ? 1 : 0;
+      }
+      const ref = rest[0] ?? fail("compare needs a git ref (typescript-perf compare origin/main) or two snapshots (typescript-perf compare base.json head.json)");
+      if (/\.json$/i.test(ref) && existsSync(path.resolve(cwd, ref))) fail(`compare needs two snapshots: typescript-perf compare ${ref} <head.json>`);
+      const c = await compare({ ...common, ref, why: v.why, failOn });
       let budget: ReturnType<typeof checkBudget> | undefined;
       if (loaded?.config.budget) budget = checkBudget(c.head, loaded.config.budget, loaded.path);
       const r = report("compare", { comparison: c, budget });
@@ -202,7 +241,9 @@ async function main(): Promise<number> {
 }
 
 main().then(
-  (code) => process.exit(code),
+  // Exit only once stdout is flushed: on a pipe it can be asynchronous (macOS), and process.exit()
+  // would cut a JSON report at the first 8 KB.
+  (code) => process.stdout.write("", () => process.exit(code)),
   (e: Error) => {
     if (process.stderr.isTTY && !process.env.CI) process.stderr.write("\r\x1b[2K");
     fail(process.env.TYPESCRIPT_PERF_DEBUG ? (e.stack ?? e.message) : e.message);

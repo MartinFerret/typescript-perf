@@ -15,7 +15,7 @@ function write(rel, content) {
 const json = (o) => o;
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-for (const dir of ["mapped-as", "barrel", "lib-dts", "dts-only", "next-like", "errors", "references", "ts7-options"]) {
+for (const dir of ["mapped-as", "barrel", "lib-dts", "dts-only", "next-like", "errors", "references", "ts7-options", "ci-mini", "ci-mini.pr-recursive", "ci-mini.pr-neutral", "ci-mini.pr-feature"]) {
   rmSync(path.join(root, dir), { recursive: true, force: true });
 }
 
@@ -143,6 +143,57 @@ for (const dir of ["mapped-as", "barrel", "lib-dts", "dts-only", "next-like", "e
   const d = "ts7-options";
   write(`${d}/tsconfig.json`, json({ compilerOptions: { strict: true, noEmit: true, target: "es5", module: "commonjs", moduleResolution: "node", baseUrl: ".", types: [] }, include: ["src"] }));
   write(`${d}/src/index.ts`, `export const values = [1, 2, 3].map((n) => n * 2);\n`);
+}
+
+/* 9. ci-mini: a small application, and two pull requests against it, as overlays
+   (files to copy over the base). "pr-recursive" adds a recursive conditional type
+   that builds every dotted path of the settings: the CI mode must catch it.
+   "pr-neutral" renames, comments and adds a plain function: it must not.
+   "pr-feature" adds an ordinary module: more than 5% of this small project, and still not a regression. */
+{
+  const d = "ci-mini";
+  write(`${d}/tsconfig.json`, json({ compilerOptions: { strict: true, noEmit: true, target: "es2022", lib: ["es2022"], module: "esnext", moduleResolution: "bundler", allowImportingTsExtensions: true, types: [] }, include: ["src"] }));
+  write(`${d}/.gitignore`, "node_modules/\n");
+  const leaf = (k) => ["string", "number", "boolean"][k % 3];
+  const sections = ["account", "billing", "editor", "notifications", "privacy", "appearance"].map(
+    (s) => `  ${s}: {\n${range(5).map((g) => `    group${g}: {\n${range(5).map((k) => `      option${k}: ${leaf(g + k)};`).join("\n")}\n    };`).join("\n")}\n  };`,
+  );
+  write(`${d}/src/settings.ts`, `export interface Settings {\n${sections.join("\n")}\n}\n`);
+  write(
+    `${d}/src/store.ts`,
+    `import type { Settings } from "./settings.ts";\n\n// Reads one section of the settings.\nexport function section<K extends keyof Settings>(settings: Settings, key: K): Settings[K] {\n  return settings[key];\n}\n\nexport function isEnabled(settings: Settings): boolean {\n  const group = settings.notifications.group0;\n  return group.option2 === true;\n}\n`,
+  );
+  write(
+    `${d}/src/index.ts`,
+    `import type { Settings } from "./settings.ts";\nimport { isEnabled, section } from "./store.ts";\n\nexport function summary(settings: Settings): string {\n  const editor = section(settings, "editor");\n  return \`\${editor.group0.option0} \${isEnabled(settings) ? "on" : "off"}\`;\n}\n`,
+  );
+
+  // The pull request with the costly type: every path of Settings ("editor.group0.option1"),
+  // then the type of the value at each path, used at 40 call sites.
+  const r = "ci-mini.pr-recursive";
+  write(
+    `${r}/src/paths.ts`,
+    `import type { Settings } from "./settings.ts";\n\nexport type Paths<T> = T extends object\n  ? { [K in keyof T & string]: T[K] extends object ? K | \`\${K}.\${Paths<T[K]>}\` : K }[keyof T & string]\n  : never;\n\nexport type ValueAt<T, P extends string> = P extends \`\${infer K}.\${infer Rest}\`\n  ? K extends keyof T ? ValueAt<T[K], Rest> : never\n  : P extends keyof T ? T[P] : never;\n\nexport type SettingPath = Paths<Settings>;\n\nexport function read<P extends SettingPath>(settings: Settings, path: P): ValueAt<Settings, P> {\n  let value: unknown = settings;\n  for (const key of path.split(".")) value = (value as Record<string, unknown>)[key];\n  return value as ValueAt<Settings, P>;\n}\n`,
+  );
+  const reads = range(40).map((i) => {
+    const s = ["account", "billing", "editor", "notifications", "privacy", "appearance"][i % 6];
+    return `  read(settings, "${s}.group${i % 5}.option${(i * 3) % 5}"),`;
+  });
+  write(`${r}/src/index.ts`, `import type { Settings } from "./settings.ts";\nimport { read } from "./paths.ts";\nimport { isEnabled, section } from "./store.ts";\n\nexport function summary(settings: Settings): string {\n  const editor = section(settings, "editor");\n  return \`\${editor.group0.option0} \${isEnabled(settings) ? "on" : "off"}\`;\n}\n\nexport const everything = (settings: Settings) => [\n${reads.join("\n")}\n];\n`);
+
+  // The neutral pull request: a rename, a comment, and one plain function.
+  const n = "ci-mini.pr-neutral";
+  write(
+    `${n}/src/store.ts`,
+    `import type { Settings } from "./settings.ts";\n\n// Reads one section of the settings. The key is checked by the compiler.\nexport function section<K extends keyof Settings>(settings: Settings, key: K): Settings[K] {\n  return settings[key];\n}\n\nexport function isEnabled(settings: Settings): boolean {\n  const notifications = settings.notifications.group0;\n  return notifications.option2 === true;\n}\n\nexport function label(name: string, count: number): string {\n  return \`\${name} (\${count})\`;\n}\n`,
+  );
+
+  // The ordinary pull request: an interface, Partial, Pick and five functions. On a project this small
+  // it is more than 5% of the types and of the instantiations: the absolute floors are what lets it pass.
+  write(
+    `ci-mini.pr-feature/src/profile.ts`,
+    `import type { Settings } from "./settings.ts";\nimport { section } from "./store.ts";\n\nexport interface Profile {\n  id: string;\n  name: string;\n  tags: string[];\n  preferences: Partial<Settings["appearance"]>;\n}\n\nexport type ProfilePatch = Partial<Pick<Profile, "name" | "tags" | "preferences">>;\n\nexport function update(profile: Profile, patch: ProfilePatch): Profile {\n  return { ...profile, ...patch, tags: [...new Set([...profile.tags, ...(patch.tags ?? [])])] };\n}\n\nexport function byName(profiles: Profile[]): Map<string, Profile> {\n  return new Map(profiles.map((p) => [p.name, p] as const));\n}\n\nexport function theme(settings: Settings, profile: Profile): Readonly<Settings["appearance"]> {\n  return { ...section(settings, "appearance"), ...profile.preferences };\n}\n\nexport const names = (profiles: Profile[]): string[] => profiles.filter((p) => p.tags.length > 0).map((p) => p.name).sort();\n`,
+  );
 }
 
 console.log(`fixtures written to ${root}`);
