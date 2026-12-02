@@ -45,6 +45,12 @@ A CI mode that catches type-checking cost regressions on each pull request.
   `pull_request_target`, and the README advises against it.
 - The Markdown and terminal comparison tables have an "Absolute" column, and a table of the limits.
 
+### Fixed
+
+- `--json` and `--markdown` written to a pipe could be cut at 8,192 bytes: the command exited before its output was
+  flushed. Seen on macOS runners with Node 20, where 8 integration tests read a truncated JSON report. The command now
+  exits once stdout is flushed.
+
 ### Known limits
 
 - TypeScript 7 is not deterministic on types and instantiations: the same type-fest commit measured twice differed

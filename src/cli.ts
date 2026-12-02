@@ -241,7 +241,9 @@ async function main(): Promise<number> {
 }
 
 main().then(
-  (code) => process.exit(code),
+  // Exit only once stdout is flushed: on a pipe it can be asynchronous (macOS), and process.exit()
+  // would cut a JSON report at the first 8 KB.
+  (code) => process.stdout.write("", () => process.exit(code)),
   (e: Error) => {
     if (process.stderr.isTTY && !process.env.CI) process.stderr.write("\r\x1b[2K");
     fail(process.env.TYPESCRIPT_PERF_DEBUG ? (e.stack ?? e.message) : e.message);
